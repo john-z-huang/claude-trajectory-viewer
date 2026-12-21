@@ -1,4 +1,3 @@
-import type { SessionMessage } from "@viewer/contracts/protocol";
 import {
   array,
   escapeMarkdownLabel,
@@ -10,24 +9,8 @@ import {
 
 type TextPart = { kind: "markdown" | "summary"; label: string; text: string };
 type Part = TextPart | { kind: "tool"; name: string };
-export type ToolNames = ReadonlyMap<string, string>;
 
-function collectTools(content: unknown, tools: Map<string, string>) {
-  for (const block of array(content)) {
-    if (!isObject(block) || typeof block.id !== "string") continue;
-    if (block.type === "tool_use" || block.type === "server_tool_use") {
-      tools.set(block.id, firstVisibleScalar(block.name, block.tool_name));
-    }
-  }
-}
-
-export function messageTools(messages: SessionMessage[]): ToolNames {
-  const tools = new Map<string, string>();
-  for (const message of messages) collectTools(fields(message.message).content, tools);
-  return tools;
-}
-
-export function visibleScalar(value: unknown) {
+function visibleScalar(value: unknown) {
   return ["string", "number", "boolean"].includes(typeof value) && String(value).trim() ? String(value) : "";
 }
 
@@ -95,16 +78,8 @@ function collectThoughtParts(value: unknown): TextPart[] {
   return parts;
 }
 
-function extractContentParts(content: unknown, knownTools?: ToolNames): Part[] {
-  if (Array.isArray(content)) {
-    let tools = knownTools;
-    if (!tools) {
-      const local = new Map<string, string>();
-      collectTools(content, local);
-      tools = local;
-    }
-    return array(content).flatMap((item) => extractContentParts(item, tools));
-  }
+function extractContentParts(content: unknown): Part[] {
+  if (Array.isArray(content)) return array(content).flatMap(extractContentParts);
   if (isObject(content)) {
     if (content.type === "tool_use" || content.type === "server_tool_use") {
       const name = firstVisibleScalar(content.name, content.tool_name) || "未知工具";
@@ -117,11 +92,10 @@ function extractContentParts(content: unknown, knownTools?: ToolNames): Part[] {
       return [{ kind: "markdown", label: "思考", text: "思考内容已隐藏。" }];
     }
     if (content.type === "tool_result") {
-      const name = knownTools?.get(visibleScalar(content.tool_use_id));
       return [
         {
           kind: "markdown",
-          label: `工具结果${content.is_error ? "（失败）" : ""}${name ? ` · ${name}` : ""}`,
+          label: `工具结果${content.is_error ? "（失败）" : ""}`,
           text: extractReadableText(content.content ?? content.result) || "工具未返回可读取的文本结果。",
         },
       ];
@@ -140,7 +114,7 @@ function extractContentParts(content: unknown, knownTools?: ToolNames): Part[] {
   return text.trim() ? [{ kind: "markdown", label: "正文", text }] : [];
 }
 
-export function getReadableRecordParts(record: unknown, knownTools?: ToolNames): Part[] {
+export function getReadableRecordParts(record: unknown): Part[] {
   const rootRecord = fields(record);
   const nestedMessage = rootRecord.message;
   const message: Fields = isObject(nestedMessage)
@@ -151,11 +125,11 @@ export function getReadableRecordParts(record: unknown, knownTools?: ToolNames):
   const contentValues = [message.content, message.text].filter(
     (value) => value !== undefined && value !== null,
   );
-  let parts: Part[] = contentValues.flatMap((content) => extractContentParts(content, knownTools));
+  let parts: Part[] = contentValues.flatMap(extractContentParts);
   if (!parts.length && message !== rootRecord) {
     parts = [rootRecord.content, rootRecord.text]
       .filter((value) => value !== undefined && value !== null)
-      .flatMap((content) => extractContentParts(content, knownTools));
+      .flatMap(extractContentParts);
   }
   if (
     ["tool_use", "server_tool_use", "tool_result"].includes(visibleScalar(message.type)) &&
@@ -231,21 +205,4 @@ export function getReadableRecordParts(record: unknown, knownTools?: ToolNames):
     }
   }
   return parts;
-}
-
-export function recordRoleLabel(value: unknown) {
-  const record = fields(value);
-  const role = firstVisibleScalar(
-    fields(record.message).role,
-    record?.role,
-    record?.speaker,
-    record?.session_id && record.type,
-  );
-  const labels: Record<string, string> = { user: "用户", assistant: "助手", tool: "工具", system: "系统" };
-  return (
-    labels[role?.toLowerCase()] ||
-    role ||
-    firstVisibleScalar(record?.headline, record?.subtype, record?.type) ||
-    "会话记录"
-  );
 }

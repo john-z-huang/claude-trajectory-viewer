@@ -20,7 +20,7 @@ import type { Activity, TimelineRow } from "@viewer/client-runtime/timeline";
 import { JsonDialog } from "./Inspector.tsx";
 import { CopyButton, IconButton, Mark } from "./ui.tsx";
 
-export function Prose({ text }: { text: string }) {
+function Prose({ text }: { text: string }) {
   return (
     <div className="prose" dir="auto">
       <Markdown

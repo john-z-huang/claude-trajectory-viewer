@@ -6,9 +6,7 @@
   "exports": {
     "./timeline": "./src/timeline.ts",
     "./sessions": "./src/sessions.ts",
-    "./api": "./src/api.ts",
-    "./messages": "./src/messages.ts",
-    "./values": "./src/values.ts"
+    "./api": "./src/api.ts"
   },
   "dependencies": {
     "@viewer/contracts": "*"

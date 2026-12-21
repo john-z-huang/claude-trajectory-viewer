@@ -51,7 +51,7 @@ Dynamic Work 通过 SDK 历史中的 `Workflow` 调用 ID 关联启动结果。�
 
 根目录的 npm workspaces 负责安装依赖和调度构建。服务位于 `apps/server`，各来源适配器在 `src/sources` 中独立查询并交给索引合并。`packages/contracts` 只导出类型，供各端共享。
 
-React 页面在 `apps/web`，通过 `@viewer/client-runtime` 的 `api`、`sessions`、`timeline` 和 `messages` 子路径使用 HTTP 客户端、项目分组和消息转换。浏览器不加载 SDK 运行时代码。
+React 页面在 `apps/web`，通过 `@viewer/client-runtime` 的 `api`、`sessions` 和 `timeline` 子路径使用 HTTP 客户端、项目分组和消息转换。浏览器不加载 SDK 运行时代码。有关来源合并、索引和排查步骤，见[会话发现说明](docs/claude-local-session-discovery.md)。
 
 - [protocol](packages/contracts/src/protocol/index.ts) 通过 `export type` 统一导出官方 SDK 的会话、消息和工具类型。两端用 `import type` 引用，类型随依赖版本更新。SDK 的 `SessionMessage.message` 保持 `unknown`，由[消息展示函数](packages/client-runtime/src/messages.ts)检查具体字段。
 - [protocol-impl](apps/server/src/protocol-impl/index.ts) 直接导出 SDK 的 `listSessions`、`getSessionInfo`、`getSessionMessages`、`listSubagents` 和 `getSubagentMessages`，保留原始参数、返回值与错误。另导出 `BUILTIN_TOOL_NAMES` 和 `LEGACY_TOOL_NAME_ALIASES`，供界面识别旧工具名。

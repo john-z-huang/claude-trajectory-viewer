@@ -1,5 +1,7 @@
 # Claude 本机会话自动发现改造 WBS
 
+> 历史验收记录，以下文件路径和步骤对应旧版本。当前实现见[会话发现说明](../../../docs/claude-local-session-discovery.md)。
+
 > 状态口径：截至 2026-10-15，规划工作包均已实现；合成测试 18/18、生产构建和 `git diff --check` 通过。实现验证使用合成数据；本会话后来经用户授权只对 CSP thinking 字段作了窄范围结构/计数检查，没有记录正文。真实环境数据的普遍兼容性未验证。无工期与日期估算。
 > 规划基线：`mem:plans/PLAN-claude-local-session-discovery`。
 > 需求、调查证据、数据边界与验收背景：`/Users/johannyellow/codebase/claude-code-jsonl-viewer/docs/claude-local-session-discovery.md`。

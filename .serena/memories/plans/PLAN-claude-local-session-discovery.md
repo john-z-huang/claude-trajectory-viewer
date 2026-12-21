@@ -1,5 +1,7 @@
 # Claude 本机会话自动发现计划
 
+> 历史计划，记录迁移至 Claude Agent SDK 之前的方案。当前入口、查询边界及验收方法见[会话发现说明](../../../docs/claude-local-session-discovery.md)。
+
 - 仓库：`/Users/johannyellow/codebase/claude-code-jsonl-viewer`。
 - 完整需求、调查依据、实现顺序、接口建议、数据边界、合成数据验收和 Agent 阅读地图见：`/Users/johannyellow/codebase/claude-code-jsonl-viewer/docs/claude-local-session-discovery.md`。开始后续实现前先读该文档。
 - 状态：实现已完成；合成测试 18/18、生产构建和 `git diff --check` 均通过。实现阶段没有用真实本机数据做自动化验证；本会话后来经用户授权，对 CSP `frame_messages.msg_json` 的 thinking 字段做了窄范围只读结构与计数核对，没有记录思考文本。真实安装环境的普遍兼容性仍未验证。

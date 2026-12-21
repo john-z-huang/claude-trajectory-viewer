@@ -59,6 +59,39 @@ test("unpaired results, hidden thoughts and messages without content remain acce
   assert.equal(timeline.usage, null);
 });
 
+test("server tools pair with later errors without exposing hidden thinking", () => {
+  const call = row("one", "assistant", [
+    { type: "redacted_thinking", data: "private" },
+    { type: "server_tool_use", id: "tool-1", name: "Read", input: { file_path: "example.txt" } },
+  ]);
+  const result = row("two", "user", [
+    { type: "tool_result", tool_use_id: "tool-1", is_error: true, content: "unavailable" },
+  ]);
+  const { rows, calls } = buildTimeline([call, result], catalog);
+  assert.equal(calls, 1);
+  assert.equal(rows.length, 1);
+  const [thought, tool] = rows[0].entries;
+  assert.equal(thought.summary, "思考内容已隐藏");
+  assert.doesNotMatch(rowText(rows[0]), /private/);
+  assert.equal(tool.name, "Read");
+  assert.equal(tool.result.failed, true);
+  assert.equal(tool.result.output, "unavailable");
+});
+
+test("fallback text keeps nested fields and summaries without leaking structural metadata", () => {
+  const { rows } = buildTimeline(
+    [
+      { category: "sdk-message", message: { type: "system", message: "text" } },
+      row("one", "assistant", [{ type: "custom", note: { value: 0, session_id: "private" } }]),
+      { category: "sdk-message", message: { type: "system", subtype: "init", durationMs: 0 } },
+    ],
+    catalog,
+  );
+  assert.equal(rows[0].text, "text");
+  assert.equal(rows[1].text, "**note:** **value:** 0");
+  assert.equal(rows[2].text, "子类型：init · 耗时：0");
+});
+
 test("sessions in identically named folders stay distinct and search combines path and branch", () => {
   const items = ["/work/demo", "/other/demo"].map((cwd) => ({
     metadata: { cwd, gitBranch: "feature" },
