@@ -1,6 +1,6 @@
 import type { SessionRecord, ToolCatalog } from "@viewer/contracts";
 import { getReadableRecordParts, firstVisibleScalar as scalar } from "./messages.ts";
-import { array, fields, type Fields } from "./values.ts";
+import { array, fields, isObject, type Fields } from "./values.ts";
 
 export type Activity = {
   type: "tool" | "thinking";
@@ -16,7 +16,14 @@ export type Activity = {
 
 type Base = { id: string; time: string; model: string; raw: SessionRecord };
 export type TimelineRow = Base &
-  ({ kind: "work"; entries: Activity[] } | { kind: "user" | "assistant" | "system"; text: string });
+  (
+    | { kind: "work"; entries: Activity[] }
+    | { kind: "user"; text: string; task?: boolean }
+    | { kind: "assistant"; text: string; structured?: Activity }
+    | { kind: "system"; text: string }
+    | { kind: "context"; text: string }
+    | { kind: "notification"; text: string; status: string }
+  );
 type Usage = { input: number; output: number; created: number; cached: number };
 export type Timeline = ReturnType<typeof buildTimeline>;
 
@@ -33,6 +40,8 @@ function tokens(value: unknown) {
 }
 
 export function rowText(row: TimelineRow) {
+  if (row.kind === "assistant" && row.structured)
+    return [row.structured.name, row.text, row.structured.result?.output].join("\n");
   return row.kind === "work"
     ? row.entries
         .map((entry) =>
@@ -42,6 +51,46 @@ export function rowText(row: TimelineRow) {
         )
         .join("\n")
     : row.text;
+}
+
+// 只处理当前轨迹中能按调用 ID 配对的 Workflow 通知。其它用户文本按原样展示。
+function workflowNotification(text: string, workflowIds: Set<string>) {
+  if (!text.startsWith("<task-notification>") || !text.trimEnd().endsWith("</task-notification>")) return;
+  const id = text.match(/<tool-use-id>([^<]+)<\/tool-use-id>/)?.[1].trim();
+  if (!id || !workflowIds.has(id)) return;
+  const status = text.match(/<status>([^<]+)<\/status>/)?.[1].trim();
+  const result = text.match(/<result>([\s\S]*?)<\/result>/)?.[1].trim();
+  return { status: status || "", text: result || text };
+}
+
+// 工作流的最终答复有时通过 StructuredOutput 的输入返回，工具结果只是确认。
+// 仅在最后一次调用已确认成功时提升为答复，分页未完成和失败的调用仍可按工具查看。
+function showStructuredReply(rows: TimelineRow[]) {
+  const last = rows.at(-1);
+  if (last?.kind !== "work") return;
+  const output = last.entries.at(-1);
+  if (output?.original !== "StructuredOutput" || !output.result || output.result.failed) return;
+  const message = fields(output.raw.message);
+  const payload = fields(message.message);
+  if (
+    message.type !== "assistant" ||
+    !array(payload.content).some((block) => {
+      const value = fields(block);
+      return value.id === output.callId && isObject(value.input);
+    })
+  )
+    return;
+  last.entries.pop();
+  if (!last.entries.length) rows.pop();
+  rows.push({
+    kind: "assistant",
+    id: last.id + ":answer",
+    time: scalar(message.timestamp, payload.timestamp),
+    model: scalar(payload.model),
+    text: JSON.stringify(output.input, null, 2),
+    structured: output,
+    raw: output.raw,
+  });
 }
 
 export function buildTimeline(
@@ -56,6 +105,8 @@ export function buildTimeline(
 } {
   const rows: TimelineRow[] = [];
   const pending = new Map<string, Activity>();
+  const workflowIds = new Set<string>();
+  let workflowTask = false;
   const models = new Set<string>();
   const files = new Set<string>();
   const byResponse = new Map<string, Usage>();
@@ -69,6 +120,14 @@ export function buildTimeline(
     const time = scalar(envelope.timestamp, payload.timestamp, envelope.created_at, envelope.createdAt);
     const role = scalar(payload.role, envelope.role, envelope.type, envelope.speaker);
     const base = { raw, time, model };
+    if (raw.category === "sdk-message" && raw.workflowPrompt) {
+      const { kind, text } = raw.workflowPrompt;
+      if (kind === "task") {
+        workflowTask = true;
+        rows.push({ ...base, id, kind: "user", task: true, text });
+      } else rows.push({ ...base, id, kind: "context", text });
+      continue;
+    }
     if (model) models.add(model);
     if (role === "assistant" && payload.usage) {
       const usage = fields(payload.usage);
@@ -115,6 +174,7 @@ export function buildTimeline(
           ),
         };
         calls++;
+        if (name === "Workflow" && activity.callId) workflowIds.add(activity.callId);
         if (activity.callId) pending.set(activity.callId, activity);
         work(activity, key);
       } else if (b.type === "tool_result" || role === "tool") {
@@ -156,6 +216,14 @@ export function buildTimeline(
             .map((p) => (p.kind === "tool" ? p.name : p.text))
             .join("\n");
         }
+        const notice =
+          kind === "user" && raw.category === "sdk-message"
+            ? workflowNotification(text, workflowIds)
+            : undefined;
+        if (notice) {
+          rows.push({ ...base, id: key, kind: "notification", ...notice });
+          continue;
+        }
         rows.push({
           ...base,
           id: key,
@@ -165,6 +233,7 @@ export function buildTimeline(
       }
     }
   }
+  if (workflowTask) showStructuredReply(rows);
   const sum: Usage = { input: 0, output: 0, created: 0, cached: 0 };
   for (const usage of byResponse.values()) {
     sum.input += usage.input;

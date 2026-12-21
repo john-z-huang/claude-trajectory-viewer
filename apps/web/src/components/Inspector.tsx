@@ -146,7 +146,7 @@ export function Inspector({
               >
                 <GitFork />
                 <span>
-                  {a.prompt || a.id}
+                  {a.workflow ? <span className="task-preview">{a.prompt}</span> : a.prompt || a.id}
                   <small>
                     {a.prompt && a.id + " · "}
                     {a.unavailable ? "摘要不可用" : a.model || "子代理"}

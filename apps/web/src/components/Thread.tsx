@@ -36,7 +36,10 @@ export function Thread(props: Props) {
   const [drawer, setDrawer] = useState(false);
   const inspecting = wide ? desktopPanel : drawer;
   const [finding, setFinding] = useState(false);
-  const { detail, agents, agentError, error, retry } = useSession(session.id, inspecting);
+  const { detail, agents, agentError, error, retry } = useSession(
+    session.id,
+    inspecting || !!session.metadata.hasDynamicWork,
+  );
   const actual = detail?.subagents.includes(agent) ? agent : "";
   const title = detail?.title || session.title;
   const dir = workspace(session);
@@ -169,6 +172,8 @@ function Reader(props: ReaderProps) {
   const { header, detail, agent, choose, inspect, finding, closeFind, snapshot, agents } = props;
   const { items, next, loading, error, more, loaded } = usePages(detail.id, agent);
   const timeline = useMemo(() => buildTimeline(items, snapshot.tools), [items, snapshot.tools]);
+  const tasks = agents?.filter((a) => a.workflow) ?? [];
+  const taskNames = new Map(tasks.map((a) => [a.id, a.prompt]));
   const scroller = useRef<HTMLDivElement>(null);
   const [far, setFar] = useState(false);
   const [query, setQuery] = useState("");
@@ -223,6 +228,20 @@ function Reader(props: ReaderProps) {
         <div className="timeline" ref={scroller} onScroll={(e) => setFar(e.currentTarget.scrollTop > 420)}>
           <div className="lane">
             {detail.sdkInfo && <DynamicWorkPanel id={detail.id} agent={agent} />}
+            {!agent && tasks.length > 0 && (
+              <details className="workflow-agents" open>
+                <summary>
+                  <GitFork />
+                  工作流子代理 <small>{tasks.length}</small>
+                </summary>
+                {tasks.map((task) => (
+                  <button key={task.id} title={task.prompt} onClick={() => choose(task.id)}>
+                    <span>{task.prompt}</span>
+                    <small>{task.id}</small>
+                  </button>
+                ))}
+              </details>
+            )}
             {detail.warning && <p className="hint">{detail.warning}</p>}
             {agent && (
               <button className="back" onClick={() => choose("")}>
@@ -291,7 +310,7 @@ function Reader(props: ReaderProps) {
               <option value="">主会话</option>
               {detail.subagents.map((id) => (
                 <option key={id} value={id}>
-                  子代理 · {id}
+                  {taskNames.get(id) || "子代理"} · {id}
                 </option>
               ))}
             </select>

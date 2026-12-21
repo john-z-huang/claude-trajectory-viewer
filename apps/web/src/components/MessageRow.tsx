@@ -95,7 +95,7 @@ function Entry({
   const { type, name, original, input, summary, result, callId } = entry;
   const thinking = type === "thinking";
 
-  const agent = callId && agents?.find((a) => a.toolUseId === callId);
+  const linked = callId ? agents?.filter((a) => a.toolUseId === callId) : undefined;
   const active = open || matched;
   const diff = typeof input.old_string === "string" && typeof input.new_string === "string";
   return (
@@ -146,12 +146,12 @@ function Entry({
               ) : (
                 <p className="hint">已加载的消息中暂无对应结果</p>
               )}
-              {agent && (
-                <button className="soft" onClick={() => choose(agent.id)}>
+              {linked?.map((agent) => (
+                <button key={agent.id} className="soft" onClick={() => choose(agent.id)}>
                   <Bot />
                   打开子代理 · {agent.id}
                 </button>
-              )}
+              ))}
             </>
           )}
           <div className="raw-actions">
@@ -185,6 +185,7 @@ export function MessageRow({
   const [expanded, setExpanded] = useState(false);
   const [raw, setRaw] = useState<SessionRecord>();
   const user = row.kind === "user";
+  const structured = row.kind === "assistant" ? row.structured : undefined;
   const long = user && (row.text.length > 720 || row.text.split("\n").length > 12);
   const showAuthor = row.kind === "assistant" && previous !== "assistant";
   const grouped = row.kind === "work" && row.entries.length > 3;
@@ -214,6 +215,26 @@ export function MessageRow({
               <Entry key={i} entry={entry} matched={matched} inspect={setRaw} {...actions} />
             ))}
         </>
+      ) : row.kind === "context" || row.kind === "notification" ? (
+        <details className="workflow-context" open={matched}>
+          <summary>
+            {row.kind === "context"
+              ? "主会话请求"
+              : "Dynamic Work · " +
+                (row.status === "completed"
+                  ? "运行完成"
+                  : row.status === "failed"
+                    ? "运行失败"
+                    : row.status || "运行通知")}
+          </summary>
+          <Code text={row.text} />
+          <div className="raw-actions">
+            <button onClick={() => setRaw(row.raw)}>
+              <Braces />
+              原始消息
+            </button>
+          </div>
+        </details>
       ) : row.kind === "system" ? (
         <button className="system-divider" onClick={() => setRaw(row.raw)}>
           <span>{row.text}</span>
@@ -221,16 +242,35 @@ export function MessageRow({
         </button>
       ) : (
         <>
-          {showAuthor && (
+          {user && row.task && (
+            <div className="author">
+              <Bot />
+              子代理任务
+            </div>
+          )}
+          {(showAuthor || structured) && (
             <div className="author">
               <Mark />
-              <strong>Claude</strong>
+              <strong>{structured ? "子代理答复" : "Claude"}</strong>
               {time && <time title={row.time}>{time}</time>}
             </div>
           )}
-          <div className={"bubble" + (long && !expanded && !matched ? " folded" : "")}>
-            <Prose text={row.text} />
-          </div>
+          {structured && Object.keys(structured.input).length ? (
+            <dl className="structured-answer">
+              {Object.entries(structured.input).map(([key, value]) => (
+                <div key={key}>
+                  <dt>{key}</dt>
+                  <dd dir="auto">
+                    {typeof value === "string" && value ? value : JSON.stringify(value, null, 2)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <div className={"bubble" + (long && !expanded && !matched ? " folded" : "")}>
+              <Prose text={row.text} />
+            </div>
+          )}
           {long && !matched && (
             <button className="fold" onClick={() => setExpanded(!expanded)}>
               {expanded ? "收起消息" : "展开完整消息"}
@@ -242,6 +282,11 @@ export function MessageRow({
             <IconButton label="查看消息 JSON" onClick={() => setRaw(row.raw)}>
               <Braces />
             </IconButton>
+            {structured?.result && (
+              <button className="fold" onClick={() => setRaw(structured.result?.raw)}>
+                StructuredOutput · 工具确认
+              </button>
+            )}
           </div>
         </>
       )}
