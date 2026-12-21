@@ -26,6 +26,7 @@ export interface AgentSummary {
   id: string;
   parentId?: string;
   toolUseId?: string;
+  workflow?: boolean;
   prompt?: string;
   model?: string;
   unavailable?: boolean;
@@ -98,6 +99,7 @@ export interface SessionDetail extends SessionSummary {
 export interface SdkRecord {
   category: "sdk-message";
   message: SessionMessage;
+  workflowPrompt?: { kind: "request" | "task"; text: string };
 }
 
 export interface ScienceRecord {

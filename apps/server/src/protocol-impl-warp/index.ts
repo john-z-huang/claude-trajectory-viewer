@@ -1,7 +1,7 @@
 import type { SDKSessionInfo, SessionMessage } from "@viewer/contracts/protocol";
 import type { ClaudeHistory, HistorySummary } from "./types.ts";
 import * as localProtocol from "../protocol-impl/index.ts";
-import { describeAgents } from "./agents.ts";
+import { describeAgents, workflowPrompt } from "./agents.ts";
 import { projectFiles } from "./workflow-files.ts";
 import { dynamicWork, indexMessages } from "./workflows.ts";
 
@@ -102,7 +102,10 @@ export function createClaudeHistory(protocol: typeof localProtocol = localProtoc
         messages = await protocol.getSessionMessages(sessionId, { ...options, includeSystemMessages: true });
       }
       return {
-        items: messages.slice(0, limit).map((message) => ({ category: "sdk-message", message })),
+        items: messages.slice(0, limit).map((message) => {
+          const prompt = agentId ? workflowPrompt(message) : undefined;
+          return { category: "sdk-message", message, ...(prompt && { workflowPrompt: prompt }) };
+        }),
         hasMore: messages.length > limit,
       };
     },
