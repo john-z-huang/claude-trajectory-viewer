@@ -1,65 +1,51 @@
-# Claude Code JSONL Viewer
+# Claude 本地轨迹查看器
 
-本地浏览器查看器，用于自动发现并浏览 Claude Code、Claude Desktop Code（第三方登录模式）、Claude Desktop Cowork（Local Agent Mode）与 Claude Science / CSP 会话。会话由本地 Node.js 服务从固定的本机来源读取，不需要上传 JSONL 或选择会话目录。独立的 Workflow JSON 查看入口保留，可手动载入单个 `.json` 文件。
+浏览本机 Claude Code、Claude Desktop Code 和 Cowork 会话。Node 服务通过 [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/typescript) 的只读历史接口获取会话链，Web 端按 SDK 顺序显示主会话、子代理、系统消息、工具调用和结果。查看历史不会发起模型请求或修改会话。
 
 ## 本地运行
 
-需要 Node.js **22.13.0 或更高版本**。项目用 Node 内置 `node:sqlite` 以只读模式访问 Claude Science 数据库。
+需要 Node.js **22.13.0 或更高版本**，Claude Science 使用内置的 `node:sqlite`。在项目根目录用 npm 安装锁文件中的依赖，然后按需运行下列 npm 脚本。服务端和隔离查询进程使用 Node 内置的 TypeScript 类型擦除功能，Web 端使用 Vite 编译 TSX。
 
-```bash
-npm install
-npm run dev
-```
+| 脚本 | 用途 |
+| --- | --- |
+| `dev` | 在 [127.0.0.1:4399](http://127.0.0.1:4399) 启动 API 和 Vite 开发页面 |
+| `typecheck` | 分别按 Node 和浏览器配置严格检查 TypeScript，包含共享类型 |
+| `build` | 先执行类型检查，再将生产页面构建到 `dist/` |
+| `start` | 构建后在 [127.0.0.1:4400](http://127.0.0.1:4400) 提供页面和 API |
+| `test` | 运行 Node 测试，使用隔离的合成 SDK 会话及 SQLite 数据库 |
 
-开发模式由同一个 Node 进程提供本地 API 和 Vite middleware，默认地址为 `http://127.0.0.1:4399`。服务只绑定 `127.0.0.1`。启动时会扫描一次，页面也提供“手动刷新来源”。
+端口可通过环境变量 `PORT` 指定，服务只绑定 IPv4 回环地址。用 Ctrl+C 停止。启动时建立会话索引，点击“手动刷新来源”重建索引。
 
-构建和启动生产版本：
+## 查看轨迹
 
-```bash
-npm run build
-npm start
-```
+在“本机会话”按来源筛选，选中会话后可展开“会话元数据”查看工作目录、Git 分支、标签及 SDK 返回的会话信息。若 SDK 找到了子代理，“查看轨迹”下拉框可切换主会话和各条子代理轨迹，每次切换从第一页开始。消息卡片中的 JSON 是 SDK 返回的消息对象。系统事件有时只含标识和时间。
 
-生产服务默认在 `http://127.0.0.1:4400` 提供 `dist/` 和本地 API。可用 `PORT` 环境变量更改端口；绑定地址仍固定为 `127.0.0.1`。
+会话内容和顺序以 SDK 返回的会话链为准。查看器不遍历或逐行解析 JSONL，不补读孤立记录、损坏行、工作流日志或 Cowork 审计事件。SDK 缺少的字段会留空或显示提示。
 
-## 自动发现的来源
+| 来源 | 读取范围 |
+| --- | --- |
+| Claude Code | 默认使用 SDK 的本机配置，支持进程的 `CLAUDE_CONFIG_DIR`。通过 `listSessions()` 列出项目会话 |
+| Claude Desktop Code（第三方登录模式） | 读取 `~/Library/Application Support/Claude-3p/claude-code-sessions/` 的 JSON 元数据，按 `cliSessionId` 或 `sessionId` 关联 SDK 会话 |
+| Claude Desktop Cowork | 在同一 Claude-3p 根目录下的 `local-agent-mode-sessions/` 查找嵌套的 `.claude` 目录。每个目录使用独立进程调用 SDK，避免配置互相影响 |
+| Claude Science / CSP | 独立的只读 SQLite 来源。仅访问 `~/.csp/sandbox/home/.claude-science/orgs/*/operon-cli.db`，限定 `projects`、`frames`、`frame_messages`、`artifacts` 和 `artifact_versions` 五张表的允许列，不打开附件文件 |
 
-- **Claude Code**：递归发现 `~/.claude/projects/` 下的 `.jsonl` 会话文件，使用现有 Claude Code JSONL parser 展示时间线和元数据。
-- **Claude Desktop Code（第三方登录模式）**：从 `~/Library/Application Support/Claude-3p/claude-code-sessions/` 读取会话元数据，并通过 `cliSessionId` 关联 JSONL transcript。配置目录只作为路径线索，不读取配置文件或其中的值。
-- **Claude Desktop Cowork（Local Agent Mode 存储目录）**：发现 `~/Library/Application Support/Claude-3p/local-agent-mode-sessions/` 下的嵌套会话 JSONL 和 `audit.jsonl`。可关联的审计记录随会话展示；高频 `system` 审计事件默认折叠。
-- **Claude Science / CSP**：只检查 `~/.csp/sandbox/home/.claude-science/orgs/*/operon-cli.db`。数据库只读打开，只查询 `projects`、`frames`、`frame_messages`、`artifacts`、`artifact_versions` 这五张允许表。项目、root/child frames、消息和工具记录会映射到查看器；附件只展示元数据或路径，不打开附件正文。
+Desktop 元数据仅提取会话标识、标题、工作目录与时间。Desktop Code 在 SDK 列表中找不到匹配项时，会用 `cliSessionId` 调用 `getSessionInfo()`。命中后，可在“全部”或 Desktop Code 中选择旧会话，按原 ID 查看消息和子代理。接续会话与旧会话独立展示。未命中、匹配有歧义或直查失败时仅展示元数据。查看器不读取 Claude-3p 的 `configLibrary` 或 Cowork 的 `.audit-key`。来源不可用时，其他来源仍可查看。
 
-每个来源单独报告可用、部分可用、未找到或读取失败状态。缺少来源、权限错误、损坏记录或数据库 schema 漂移不会阻止其他来源继续显示。详情和分页记录 API 只接受当前扫描生成的不透明会话 ID，不接受文件系统路径。
+“单 Workflow”保留独立入口，在浏览器中打开单个工作流 JSON，展示脚本、阶段、日志、结果和原始顺序的进度。文件无需上传。
 
-## 本机数据边界
+## 协议与本地 API
 
-- 会话内容只由绑定回环地址的本地服务读取并交给本机浏览器，不上传或发送到远程服务。
-- 服务端不接受客户端提供的目录或文件路径，也不会递归扫描整个 `~/.csp/`。
-- Claude-3p `configLibrary` 配置值、API key、Cowork `.audit-key` 均不读取；不验证审计 HMAC。
-- SQLite 连接以只读模式打开，查询限定在上述表和元数据列；不会查询密钥、token 或 credential 表。
-- 会话页面不再提供 JSONL 文件上传或本机目录选择入口。Workflow JSON 页面仍保留单个 `.json` 文件的本地载入方式。
+- [protocol](shared/protocol/index.ts) 通过 `export type` 统一导出官方 SDK 的会话、消息和工具类型。两端用 `import type` 引用，类型随依赖版本更新。SDK 的 `SessionMessage.message` 保持 `unknown`，由[消息展示函数](src/lib/messages.ts)检查具体字段。
+- [protocol-impl](server/protocol-impl/index.ts) 只导出 SDK 的 `listSessions`、`getSessionInfo`、`getSessionMessages`、`listSubagents` 和 `getSubagentMessages`，保留原始参数、返回值与错误。
+- [protocol-impl-warp](server/protocol-impl-warp/index.ts) 按[组合查询接口](server/protocol-impl-warp/types.ts)实现会话摘要、按 ID 直查、详情和分页查询。主会话包含系统消息，子代理 ID 必须属于当前会话。每次多取一条判断是否有下一页。
+- [discovery.ts](server/discovery.ts) 合并各来源，生成当前索引内有效的不透明 ID 和分页游标。[本地 API](server/api.ts) 和 [Web 客户端](src/api/client.ts) 共用[查看器类型](shared/viewer.ts)。浏览器不能指定文件路径、项目目录或 SDK 配置。
 
-## Workflow JSON 查看
+| 请求 | 结果 |
+| --- | --- |
+| `GET /api/sources` | 来源状态、数量和上次刷新时间 |
+| `GET /api/sessions?source=claude-code&offset=0&limit=100` | 来源可选，返回分页会话摘要，单页上限 200 |
+| `GET /api/sessions/:id` | 详情，SDK 来源包含 `sdkInfo` 和 `subagents`，Science 包含 frames 和附件元数据 |
+| `GET /api/sessions/:id/records` | 默认主会话，可选 `agentId` 与 `cursor`。返回 `items`、`nextCursor`、`done` 和 `pageSize`。每个 `sdk-message` 的 `message` 是完整的 SDK `SessionMessage` |
+| `POST /api/refresh` | 重新发现会话，旧 ID 和游标随之失效 |
 
-切换到“单 Workflow”并载入单个 `.json` 文件，可以查看 `script`、`phases`、`logs`、`result` 和 `workflowProgress`。脚本按代码块显示，摘要、提示和结果文本按 Markdown 显示；Workflow 进度数组保留原始顺序。
-
-## API
-
-- `GET /api/sources`：来源状态和上次扫描时间。
-- `GET /api/sessions?source=<source>&offset=<n>&limit=<n>`：分页会话摘要列表。
-- `GET /api/sessions/:opaqueId`：当前发现会话的元数据、frames 和 artifact 元数据。
-- `GET /api/sessions/:opaqueId/records?cursor=<cursor>`：按不透明游标分页读取 JSONL 记录或 CSP 消息。
-- `POST /api/refresh`：重新扫描所有固定来源。
-
-API 仅服务于本机页面，无 CORS 跨域访问支持。
-
-## 解析器与测试
-
-Claude Code 文件解析代码位于 `src/lib/claudeCode/`。`parser.js` 实现纯解析逻辑，`source.js` 提供 JSON / JSONL 容错解码和路径辅助方法。自动发现和来源适配器位于 `server/discovery.js`，HTTP API 位于 `server/api.js`，同进程开发和生产服务器位于 `server/index.js`。
-
-测试只使用隔离的合成 JSONL 与 SQLite fixtures：
-
-```bash
-npm test
-npm run build
-```
+使用列表返回的 `id` 访问详情和记录。游标只适用于原会话和原子代理。参数无效返回 400，跨站请求返回 403，未知会话或子代理返回 404。服务不开放跨域访问。
