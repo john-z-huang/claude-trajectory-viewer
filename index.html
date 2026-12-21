@@ -2,15 +2,16 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23a24d2d'/%3E%3Cpath d='M8 9h16M8 16h10M8 23h14' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Claude Code JSONL Viewer</title>
+    <title>Claude 本地轨迹查看器</title>
     <meta
       name="description"
-      content="可视化查看 Claude Code 单个 Session 的 JSONL 文件，按时间线展示消息、附件、工具调用和系统事件。"
+      content="通过本地 Claude Agent SDK 浏览会话、子代理、工具调用和系统消息。"
     />
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
   </html>
