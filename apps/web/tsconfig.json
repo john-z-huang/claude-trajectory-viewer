@@ -1,5 +1,5 @@
 {
-  "extends": "../tsconfig.base.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "module": "ESNext",
     "moduleResolution": "Bundler",
@@ -14,8 +14,8 @@
     ]
   },
   "include": [
-    "./**/*.ts",
-    "./**/*.tsx",
-    "../packages/contracts/src"
+    "src",
+    "../../packages/client-runtime/src",
+    "../../packages/contracts/src"
   ]
 }

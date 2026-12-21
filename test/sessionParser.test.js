@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { parseClaudeCodeWorkflowJson, parseJsonText } from "../src/lib/claudeCode/index.ts";
+import { parseClaudeCodeWorkflowJson, parseJsonText } from "@viewer/client-runtime/workflow";
 
 test("工作流中的异常字段不会中断有效进度项展示", () => {
   const data = {

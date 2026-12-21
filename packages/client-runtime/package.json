@@ -1,0 +1,15 @@
+{
+  "name": "@viewer/client-runtime",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "exports": {
+    "./api": "./src/api.ts",
+    "./messages": "./src/messages.ts",
+    "./values": "./src/values.ts",
+    "./workflow": "./src/claudeCode/index.ts"
+  },
+  "dependencies": {
+    "@viewer/contracts": "*"
+  }
+}

@@ -1,5 +1,5 @@
 import type { RecordPage, SessionDetail, SessionList, SourceId, SourceSnapshot } from "@viewer/contracts";
-import { isObject } from "../lib/values.ts";
+import { isObject } from "./values.ts";
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, options);

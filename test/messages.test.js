@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getReadableRecordParts, messageTools, recordRoleLabel } from "../src/lib/messages.ts";
+import { getReadableRecordParts, messageTools, recordRoleLabel } from "@viewer/client-runtime/messages";
 
 test("SDK tool results keep the original call name across pages", () => {
   const call = { type: "assistant", message: { content: [

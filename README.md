@@ -10,7 +10,7 @@
 | --- | --- |
 | `dev` | 在 [127.0.0.1:4399](http://127.0.0.1:4399) 启动 API 和 Vite 开发页面 |
 | `typecheck` | 分别按 Node 和浏览器配置严格检查 TypeScript，包含共享类型 |
-| `build` | 先执行类型检查，再将生产页面构建到 `dist/` |
+| `build` | 先执行类型检查，再将生产页面构建到 `apps/web/dist/` |
 | `start` | 构建后在 [127.0.0.1:4400](http://127.0.0.1:4400) 提供页面和 API |
 | `test` | 运行 Node 测试，使用隔离的合成 SDK 会话及 SQLite 数据库 |
 
@@ -37,10 +37,12 @@ Desktop 元数据仅提取会话标识、标题、工作目录与时间。Deskto
 
 根目录的 npm workspaces 负责安装依赖和调度构建。服务位于 `apps/server`，各来源适配器在 `src/sources` 中独立查询并交给索引合并。`packages/contracts` 只导出类型，供各端共享。
 
-- [protocol](packages/contracts/src/protocol/index.ts) 通过 `export type` 统一导出官方 SDK 的会话、消息和工具类型。两端用 `import type` 引用，类型随依赖版本更新。SDK 的 `SessionMessage.message` 保持 `unknown`，由[消息展示函数](src/lib/messages.ts)检查具体字段。
+React 页面在 `apps/web`，通过 `@viewer/client-runtime` 的 `api`、`messages` 和 `workflow` 子路径使用 HTTP 客户端、消息转换和本地工作流读取。浏览器不加载 SDK 运行时代码。
+
+- [protocol](packages/contracts/src/protocol/index.ts) 通过 `export type` 统一导出官方 SDK 的会话、消息和工具类型。两端用 `import type` 引用，类型随依赖版本更新。SDK 的 `SessionMessage.message` 保持 `unknown`，由[消息展示函数](packages/client-runtime/src/messages.ts)检查具体字段。
 - [protocol-impl](apps/server/src/protocol-impl/index.ts) 只导出 SDK 的 `listSessions`、`getSessionInfo`、`getSessionMessages`、`listSubagents` 和 `getSubagentMessages`，保留原始参数、返回值与错误。
 - [protocol-impl-warp](apps/server/src/protocol-impl-warp/index.ts) 按[组合查询接口](apps/server/src/protocol-impl-warp/types.ts)实现会话摘要、按 ID 直查、详情和分页查询。主会话包含系统消息，子代理 ID 必须属于当前会话。每次多取一条判断是否有下一页。
-- [discovery.ts](apps/server/src/discovery.ts) 合并各来源，生成当前索引内有效的不透明 ID 和分页游标。[本地 API](apps/server/src/api.ts) 和 [Web 客户端](src/api/client.ts) 共用[查看器类型](packages/contracts/src/viewer.ts)。浏览器不能指定文件路径、项目目录或 SDK 配置。
+- [discovery.ts](apps/server/src/discovery.ts) 合并各来源，生成当前索引内有效的不透明 ID 和分页游标。[本地 API](apps/server/src/api.ts) 和 [Web 客户端](packages/client-runtime/src/api.ts) 共用[查看器类型](packages/contracts/src/viewer.ts)。浏览器不能指定文件路径、项目目录或 SDK 配置。
 
 | 请求 | 结果 |
 | --- | --- |

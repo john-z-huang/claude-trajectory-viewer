@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 import { createApiHandler } from "./api.ts";
 import { createDiscoveryService } from "./discovery.ts";
 
-const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const DIST_ROOT = path.join(PROJECT_ROOT, "dist");
+const WEB_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web");
+const DIST_ROOT = path.join(WEB_ROOT, "dist");
 const MIME_TYPES = new Map([
   [".css", "text/css; charset=utf-8"],
   [".html", "text/html; charset=utf-8"],
@@ -140,7 +140,7 @@ export async function startServer({
       const { createServer: createViteServer } = await import("vite");
       vite = await createViteServer({
         configFile: false,
-        root: PROJECT_ROOT,
+        root: WEB_ROOT,
         appType: "spa",
         ...(skipDependencyOptimization ? { optimizeDeps: { noDiscovery: true } } : {}),
         server: {
