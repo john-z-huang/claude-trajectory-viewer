@@ -4,10 +4,11 @@
   "type": "module",
   "version": "0.1.0",
   "exports": {
+    "./timeline": "./src/timeline.ts",
+    "./sessions": "./src/sessions.ts",
     "./api": "./src/api.ts",
     "./messages": "./src/messages.ts",
-    "./values": "./src/values.ts",
-    "./workflow": "./src/claudeCode/index.ts"
+    "./values": "./src/values.ts"
   },
   "dependencies": {
     "@viewer/contracts": "*"

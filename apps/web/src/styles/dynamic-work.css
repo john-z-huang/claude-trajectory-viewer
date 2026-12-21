@@ -1,0 +1,109 @@
+.dynamic-work {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 24px;
+  overflow: hidden;
+  font-size: 12px;
+}
+.dynamic-work summary,
+.work-path,
+.work-file,
+.run-picker {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 13px;
+  min-height: 38px;
+}
+.dynamic-work summary {
+  list-style: none;
+  background: var(--rail);
+}
+.dynamic-work summary::-webkit-details-marker {
+  display: none;
+}
+.dynamic-work:not([open]) summary svg {
+  transform: rotate(-90deg);
+}
+.dynamic-work summary strong,
+.work-path span {
+  flex: none;
+}
+.dynamic-work summary span,
+.dynamic-work select,
+dialog .modal-head strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.dynamic-work summary span,
+.work-file strong,
+.work-path code {
+  flex: 1;
+}
+.dynamic-work summary small {
+  overflow-wrap: anywhere;
+}
+.work-path,
+.run-picker {
+  color: var(--muted);
+}
+.work-file strong,
+.work-path code {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.work-file {
+  border-top: 1px solid var(--border);
+  gap: 5px;
+  padding-block: 4px;
+}
+.work-file > svg {
+  color: var(--accent);
+}
+.work-file strong,
+.work-code {
+  font-family: var(--mono);
+}
+.dynamic-work select {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px;
+}
+.run-picker select {
+  flex: 1;
+}
+.work-code {
+  margin: 0;
+  border-top: 1px solid var(--border);
+  padding: 12px 16px;
+  background: var(--rail);
+  max-height: min(30vh, 260px);
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.7;
+  tab-size: 2;
+}
+.dynamic-work .hint {
+  padding: 6px 14px 14px;
+}
+@media (max-width: 550px) {
+  .work-file small {
+    display: none;
+  }
+  .work-path {
+    flex-wrap: wrap;
+  }
+  .work-path code {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .work-path button {
+    margin-left: auto;
+  }
+  .dynamic-work summary small {
+    max-width: 36%;
+  }
+}

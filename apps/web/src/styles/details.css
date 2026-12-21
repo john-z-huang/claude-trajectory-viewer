@@ -1,0 +1,130 @@
+.inspector {
+  background: var(--bg);
+  width: clamp(270px, 21vw, 330px);
+  border-left: 1px solid var(--border);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+.inspect-scroll {
+  flex: 1;
+  overflow: auto;
+  font-size: 12px;
+}
+.section {
+  padding: 13px 16px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.section > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 560;
+  padding: 3px 0;
+}
+.section > summary::-webkit-details-marker {
+  display: none;
+}
+.section > summary svg {
+  width: 14px;
+  color: var(--muted);
+}
+.section:not([open]) > summary svg {
+  transform: rotate(-90deg);
+}
+.section[open] > summary {
+  margin-bottom: 9px;
+}
+.section > summary small {
+  margin-left: auto;
+  font-weight: 400;
+}
+.meta-line,
+.file-line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 28px;
+  font-size: 12px;
+}
+.meta-line > span:first-child {
+  color: var(--muted);
+  min-width: 56px;
+  flex: none;
+}
+.meta-line > span:nth-child(2),
+.file-line > span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+.meta-line svg,
+.file-line svg,
+.metadata-json svg {
+  width: 13px;
+  color: var(--muted);
+}
+.meta-line .icon,
+.file-line .icon {
+  margin-left: -8px;
+  width: 22px;
+  height: 22px;
+}
+.file-line > span {
+  text-align: left;
+  direction: rtl;
+}
+.metadata-json,
+.agent-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  color: var(--muted);
+  padding: 6px;
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.metadata-json {
+  margin-top: 4px;
+}
+.agent-link {
+  padding: 7px 8px;
+  gap: 8px;
+  color: var(--ink);
+}
+.agent-link.active {
+  background: var(--bubble);
+}
+.agent-link span,
+.agent-link small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  display: block;
+}
+.agent-link svg {
+  color: var(--muted);
+  width: 15px;
+}
+.agent-link.active svg {
+  color: var(--accent);
+}
+.agent-link small {
+  font-size: 10px;
+  margin-top: 1px;
+}
+@media (max-width: 1219px) {
+  .inspector {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(360px, 94vw);
+    z-index: 20;
+    box-shadow: var(--pop);
+  }
+}

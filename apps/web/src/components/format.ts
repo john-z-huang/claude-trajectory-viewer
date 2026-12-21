@@ -39,21 +39,3 @@ export function formatCount(value: number | null | undefined) {
 
   return new Intl.NumberFormat("zh-CN").format(value);
 }
-
-export function formatDuration(value: number | null) {
-  if (typeof value !== "number" || Number.isNaN(value)) {
-    return "N/A";
-  }
-
-  if (value < 1000) {
-    return `${value} ms`;
-  }
-
-  if (value < 60_000) {
-    return `${(value / 1000).toFixed(1)} s`;
-  }
-
-  const minutes = Math.floor(value / 60_000);
-  const seconds = Math.round((value % 60_000) / 1000);
-  return `${minutes}m ${seconds}s`;
-}
