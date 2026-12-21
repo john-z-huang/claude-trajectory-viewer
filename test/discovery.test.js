@@ -26,7 +26,9 @@ async function makeFixture(pageSize = 2) {
 
 async function sha256(filePath) {
   const { readFile } = await import("node:fs/promises");
-  return createHash("sha256").update(await readFile(filePath)).digest("hex");
+  return createHash("sha256")
+    .update(await readFile(filePath))
+    .digest("hex");
 }
 
 function addCspFixture(dbPath) {
@@ -58,9 +60,15 @@ test.after(async () => {
 test("Desktop metadata links to the SDK session without replacing its lookup ID", async () => {
   const { roots, homeDir, service } = await makeFixture();
   const { sessionId, agentId, records } = await writeHistory(homeDir);
-  await writeFile(path.join(roots.claude3pSessions, "metadata.json"), JSON.stringify({
-    sessionId: "desktop-1", cliSessionId: sessionId, title: "Desktop title", ignoredField: "not exposed",
-  }));
+  await writeFile(
+    path.join(roots.claude3pSessions, "metadata.json"),
+    JSON.stringify({
+      sessionId: "desktop-1",
+      cliSessionId: sessionId,
+      title: "Desktop title",
+      ignoredField: "not exposed",
+    }),
+  );
   const snapshot = await service.refresh();
   assert.equal(snapshot.sources.find((item) => item.id === "claude-code").status, "available");
   const list = service.listSessions({ source: "claude-3p" });
@@ -81,11 +89,20 @@ test("Desktop metadata links to the SDK session without replacing its lookup ID"
     pages.push(page.items);
     cursor = page.nextCursor;
   } while (cursor && pages.length < 5);
-  assert.deepEqual(pages.map((page) => page.length), [2, 2, 1]);
-  assert.deepEqual(pages.flat().map((item) => item.message.uuid), records.map((record) => record.uuid));
+  assert.deepEqual(
+    pages.map((page) => page.length),
+    [2, 2, 1],
+  );
+  assert.deepEqual(
+    pages.flat().map((item) => item.message.uuid),
+    records.map((record) => record.uuid),
+  );
   assert.equal(pages[0][1].message.type, "system");
   assert.equal(pages[1][0].message.message.content[1].name, "Read");
-  assert.equal(pages.flat().every((item) => item.category === "sdk-message" && !("lineNumber" in item)), true);
+  assert.equal(
+    pages.flat().every((item) => item.category === "sdk-message" && !("lineNumber" in item)),
+    true,
+  );
 });
 
 test("Desktop recovers an unlisted session and its subagents by CLI ID while preserving unmatched metadata", async () => {
@@ -93,9 +110,15 @@ test("Desktop recovers an unlisted session and its subagents by CLI ID while pre
   const old = await writeHistory(homeDir);
   const listed = await writeHistory(homeDir);
   const missing = randomUUID();
-  const metadata = (name, cliSessionId) => writeFile(path.join(roots.claude3pSessions, name + ".json"), JSON.stringify({
-    sessionId: "local_" + cliSessionId, cliSessionId, title: "Desktop " + name,
-  }));
+  const metadata = (name, cliSessionId) =>
+    writeFile(
+      path.join(roots.claude3pSessions, name + ".json"),
+      JSON.stringify({
+        sessionId: "local_" + cliSessionId,
+        cliSessionId,
+        title: "Desktop " + name,
+      }),
+    );
   await metadata("old", old.sessionId);
   await metadata("old-copy", old.sessionId);
   await metadata("listed", listed.sessionId);
@@ -106,7 +129,9 @@ test("Desktop recovers an unlisted session and its subagents by CLI ID while pre
   const lookups = [];
   const history = {
     ...sdk,
-    async list() { return (await sdk.list()).filter((item) => item.sessionId !== old.sessionId); },
+    async list() {
+      return (await sdk.list()).filter((item) => item.sessionId !== old.sessionId);
+    },
     findByCliSessionId(id) {
       lookups.push(id);
       return sdk.findByCliSessionId(id);
@@ -119,7 +144,10 @@ test("Desktop recovers an unlisted session and its subagents by CLI ID while pre
   assert.equal(desktop.status, "available");
   assert.equal(desktop.sessionCount, 3);
   assert.equal(service.listSessions().total, 3);
-  assert.deepEqual(service.listSessions({ source: "claude-code" }).items.map((item) => item.sessionId), [listed.sessionId]);
+  assert.deepEqual(
+    service.listSessions({ source: "claude-code" }).items.map((item) => item.sessionId),
+    [listed.sessionId],
+  );
   const { items } = service.listSessions({ source: "claude-3p" });
   const recovered = items.find((item) => item.sessionId === old.sessionId);
   assert.equal(recovered.streamCount, 1);
@@ -157,7 +185,10 @@ test("Desktop avoids ambiguous lookups and isolates a failed direct SDK query", 
   });
   const service = createDiscoveryService({ homeDir, roots, history });
   for (const cliSessionId of [duplicate, failed]) {
-    await writeFile(path.join(roots.claude3pSessions, cliSessionId + ".json"), JSON.stringify({ cliSessionId }));
+    await writeFile(
+      path.join(roots.claude3pSessions, cliSessionId + ".json"),
+      JSON.stringify({ cliSessionId }),
+    );
   }
   const snapshot = await service.refresh();
   assert.deepEqual(lookups, [failed]);
@@ -168,7 +199,10 @@ test("Desktop avoids ambiguous lookups and isolates a failed direct SDK query", 
   for (const item of items) {
     assert.equal(item.streamCount, 0);
     const detail = await service.getSession(item.id);
-    assert.equal(detail.associationStatus, item.sessionId === duplicate ? "ambiguous" : "transcript-not-found");
+    assert.equal(
+      detail.associationStatus,
+      item.sessionId === duplicate ? "ambiguous" : "transcript-not-found",
+    );
   }
 });
 
@@ -178,13 +212,16 @@ test("Cowork uses only its nested SDK configuration and ignores standalone audit
   const main = await writeHistory(homeDir);
   const cowork = await writeHistory(coworkDir, "Cowork prompt");
   await writeFile(path.join(coworkDir, "audit.jsonl"), '{"type":"system","content":"ignored"}');
-  await writeFile(path.join(coworkDir, "metadata.json"), JSON.stringify({cliSessionId: cowork.sessionId, title: "Cowork title"}));
+  await writeFile(
+    path.join(coworkDir, "metadata.json"),
+    JSON.stringify({ cliSessionId: cowork.sessionId, title: "Cowork title" }),
+  );
   await service.refresh();
   assert.equal(service.listSessions().total, 2);
-  const [session] = service.listSessions({source: "claude-local-agent-mode"}).items;
+  const [session] = service.listSessions({ source: "claude-local-agent-mode" }).items;
   assert.equal(session.title, "Cowork title");
   assert.equal(session.sessionId, cowork.sessionId);
-  const [primary] = service.listSessions({source: "claude-code"}).items;
+  const [primary] = service.listSessions({ source: "claude-code" }).items;
   assert.equal(primary.sessionId, main.sessionId);
   const first = await service.getRecordsPage(session.id);
   assert.equal(first.items[0].message.message.content, "Cowork prompt");
@@ -194,11 +231,18 @@ test("Cowork uses only its nested SDK configuration and ignores standalone audit
 test("SDK list failure preserves desktop metadata without a transcript fallback", async () => {
   const { roots, homeDir } = await makeFixture();
   const history = createClaudeHistory({
-    async listSessions() { throw new Error("private failure"); },
-    async getSessionInfo() { return undefined; },
+    async listSessions() {
+      throw new Error("private failure");
+    },
+    async getSessionInfo() {
+      return undefined;
+    },
   });
-  const service = createDiscoveryService({homeDir, roots, history});
-  await writeFile(path.join(roots.claude3pSessions, "metadata.json"), JSON.stringify({cliSessionId: "missing"}));
+  const service = createDiscoveryService({ homeDir, roots, history });
+  await writeFile(
+    path.join(roots.claude3pSessions, "metadata.json"),
+    JSON.stringify({ cliSessionId: "missing" }),
+  );
   const snapshot = await service.refresh();
   assert.equal(snapshot.sources[0].status, "error");
   assert.equal(JSON.stringify(snapshot).includes("private failure"), false);

@@ -1,5 +1,7 @@
-// 保留 SDK 的签名、默认参数、返回值和异常语义。只暴露历史查询。
+// 保留 SDK 的原始签名与语义。只公开历史查询与静态工具描述。
 export {
+  BUILTIN_TOOL_NAMES,
+  LEGACY_TOOL_NAME_ALIASES,
   listSessions,
   getSessionInfo,
   getSessionMessages,

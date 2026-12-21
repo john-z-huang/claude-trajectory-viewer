@@ -1,7 +1,7 @@
 import type { ClaudeHistory } from "./types.ts";
 import { fork } from "node:child_process";
 
-// SDK 按进程读取 CLAUDE_CONFIG_DIR。Cowork 各配置目录的查询在独立进程执行。
+// SDK 按进程读取 CLAUDE_CONFIG_DIR。附加配置、备份与 Cowork 均通过独立进程查询。
 export function createConfigHistory(configDir: string): ClaudeHistory {
   function run<K extends keyof ClaudeHistory>(method: K, ...args: Parameters<ClaudeHistory[K]>) {
     return new Promise<Awaited<ReturnType<ClaudeHistory[K]>>>((resolve, reject) => {
@@ -23,6 +23,8 @@ export function createConfigHistory(configDir: string): ClaudeHistory {
     list: () => run("list"),
     findByCliSessionId: (cliSessionId) => run("findByCliSessionId", cliSessionId),
     detail: (sessionId) => run("detail", sessionId),
+    agents: (sessionId) => run("agents", sessionId),
+    workflows: (sessionId, agentId) => run("workflows", sessionId, agentId),
     page: (sessionId, options) => run("page", sessionId, options),
   };
 }

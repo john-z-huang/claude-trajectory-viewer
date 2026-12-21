@@ -1,6 +1,14 @@
 import type { SDKSessionInfo, SessionMessage } from "@viewer/contracts/protocol";
 import type { ClaudeHistory, HistorySummary } from "./types.ts";
 import * as localProtocol from "../protocol-impl/index.ts";
+import { describeAgents } from "./agents.ts";
+import { projectFiles } from "./workflow-files.ts";
+import { dynamicWork, indexMessages } from "./workflows.ts";
+
+export const toolCatalog = {
+  names: localProtocol.BUILTIN_TOOL_NAMES,
+  aliases: localProtocol.LEGACY_TOOL_NAME_ALIASES,
+};
 
 function summary(info: SDKSessionInfo): HistorySummary {
   return {
@@ -14,21 +22,47 @@ function summary(info: SDKSessionInfo): HistorySummary {
       createdAt: info.createdAt,
       archived: info.archived,
       fileSize: info.fileSize,
+      firstPrompt: info.firstPrompt,
     },
   };
 }
 
 export function createClaudeHistory(protocol: typeof localProtocol = localProtocol): ClaudeHistory {
+  async function indexSession(item: HistorySummary, hasFiles = false) {
+    // 逐会话提取搜索文本和工具标记，不把完整消息、工具参数或结果保留在索引中。
+    if (hasFiles) item.metadata.hasDynamicWork = true;
+    try {
+      const messages = await protocol.getSessionMessages(item.sessionId);
+      const { userText, hasDynamicWork } = indexMessages(messages);
+      item.userText = userText;
+      if (hasDynamicWork) item.metadata.hasDynamicWork = true;
+    } catch {
+      // 单条正文不可用时保留摘要，打开会话时仍可重新向 SDK 查询。
+      item.indexIncomplete = true;
+    }
+    return item;
+  }
+
   return {
     async list() {
-      return (await protocol.listSessions()).map(summary);
+      const sessions = (await protocol.listSessions()).map(summary);
+      const files = protocol === localProtocol ? await projectFiles().catch(() => undefined) : undefined;
+      const listed = new Set(sessions.map((item) => item.sessionId));
+      for (const id of files?.candidates ?? []) {
+        if (listed.has(id)) continue;
+        // 旧会话可能未列出，只有 SDK 确认身份后才纳入索引。
+        const info = await protocol.getSessionInfo(id).catch(() => undefined);
+        if (info?.sessionId === id) sessions.push(summary(info));
+      }
+      for (const item of sessions) await indexSession(item, files?.scripts.has(item.sessionId));
+      return sessions;
     },
 
     async findByCliSessionId(cliSessionId) {
-      // SDK 列表可能省略已有接续会话的旧 ID。发现阶段只取摘要，消息与子代理按需查询。
+      // SDK 列表可能省略已有接续会话的旧 ID。直查命中后也建立搜索索引。
       const info = await protocol.getSessionInfo(cliSessionId);
       if (!info || info.sessionId.toLowerCase() !== cliSessionId.toLowerCase()) return null;
-      return summary(info);
+      return indexSession(summary(info));
     },
 
     async detail(sessionId) {
@@ -42,6 +76,18 @@ export function createClaudeHistory(protocol: typeof localProtocol = localProtoc
       } catch {
         return { ...detail, subagents: [], warning: "无法获取子代理列表。" };
       }
+    },
+
+    agents: (sessionId) => describeAgents(protocol, sessionId),
+
+    async workflows(sessionId, agentId) {
+      if (agentId && !(await protocol.listSubagents(sessionId)).includes(agentId)) return null;
+      // 无法枚举生成目录时，仍通过 SDK 提取运行时源码。
+      const files = await projectFiles(sessionId).catch(() => undefined);
+      const messages = agentId
+        ? await protocol.getSubagentMessages(sessionId, agentId)
+        : await protocol.getSessionMessages(sessionId, { includeSystemMessages: true });
+      return dynamicWork(messages, files?.scripts.get(sessionId) ?? [], !agentId);
     },
 
     async page(sessionId, { agentId, offset, limit }) {

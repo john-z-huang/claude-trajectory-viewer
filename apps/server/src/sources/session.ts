@@ -1,10 +1,20 @@
 import { randomUUID } from "node:crypto";
-import type { Artifact, ScienceRow, SessionDetail, SessionMetadata, SessionSummary, SourceId, SourceState } from "@viewer/contracts";
+import type {
+  Artifact,
+  ScienceRow,
+  SessionDetail,
+  SessionMetadata,
+  SessionSummary,
+  SourceId,
+  SourceState,
+} from "@viewer/contracts";
 import type { ClaudeHistory } from "../protocol-impl-warp/types.ts";
 
 export type SourceResult = { sessions: IndexedSession[]; status: Omit<SourceState, "label"> };
 interface InternalDetails {
   history?: ClaudeHistory;
+  userText?: string;
+  indexIncomplete?: boolean;
   associationStatus?: SessionDetail["associationStatus"];
   dbPath?: string;
   projectId?: string | null;
@@ -26,7 +36,16 @@ interface SessionInput {
   details?: InternalDetails;
 }
 
-export function makeSession({ source, sources = [source], title, sessionId, metadata = {}, streams = [], updatedAt = null, details = {} }: SessionInput): IndexedSession {
+export function makeSession({
+  source,
+  sources = [source],
+  title,
+  sessionId,
+  metadata = {},
+  streams = [],
+  updatedAt = null,
+  details = {},
+}: SessionInput): IndexedSession {
   return {
     id: randomUUID(),
     source,

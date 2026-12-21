@@ -27,6 +27,7 @@ test("serves discovery API only for loopback hosts and accepts only current opaq
 
   const sources = await fetch(`${origin}/api/sources`).then((response) => response.json());
   assert.equal(sources.sources.length, 4);
+  assert.ok(sources.tools.names.includes("Read"));
   const list = await fetch(`${origin}/api/sessions`).then((response) => response.json());
   assert.equal(list.total, 1);
   const id = list.items[0].id;
@@ -39,6 +40,12 @@ test("serves discovery API only for loopback hosts and accepts only current opaq
   assert.equal(detail.sessionId, sessionId);
   assert.equal(detail.sdkInfo.sessionId, sessionId);
   assert.deepEqual(detail.subagents, [agentId]);
+  const agentsUrl = origin + "/api/sessions/" + id + "/agents";
+  const agents = await fetch(agentsUrl).then((r) => r.json());
+  assert.equal(agents[0].id, agentId);
+  assert.equal(agents[0].prompt, "独立子任务");
+  assert.equal((await fetch(agentsUrl, { method: "POST" })).status, 405);
+  assert.equal((await fetch(origin + "/api/sessions/" + sessionId + "/agents")).status, 404);
   const firstPage = await fetch(`${origin}/api/sessions/${id}/records`).then((response) => response.json());
   assert.equal(firstPage.items.length, 1);
   assert.equal(firstPage.done, false);
@@ -58,10 +65,14 @@ test("serves discovery API only for loopback hosts and accepts only current opaq
   assert.deepEqual(await arbitraryPathResponse.json(), { error: "未找到当前发现的会话。" });
 
   const hostileHostStatus = await new Promise((resolve, reject) => {
-    const request = httpGet(`${origin}/api/sessions`, { headers: { host: "external.example" } }, (response) => {
-      response.resume();
-      resolve(response.statusCode);
-    });
+    const request = httpGet(
+      `${origin}/api/sessions`,
+      { headers: { host: "external.example" } },
+      (response) => {
+        response.resume();
+        resolve(response.statusCode);
+      },
+    );
     request.on("error", reject);
   });
   assert.equal(hostileHostStatus, 403);
@@ -73,6 +84,7 @@ test("serves discovery API only for loopback hosts and accepts only current opaq
   const refreshResponse = await fetch(`${origin}/api/refresh`, { method: "POST" });
   assert.equal(refreshResponse.status, 200);
   assert.equal((await fetch(url)).status, 404);
+  assert.equal((await fetch(agentsUrl)).status, 404);
 });
 
 test("a failed SDK read returns a safe HTTP error and can be retried", async (context) => {
@@ -80,7 +92,9 @@ test("a failed SDK read returns a safe HTTP error and can be retried", async (co
   context.after(() => rm(homeDir, { recursive: true, force: true }));
   let calls = 0;
   const history = {
-    async list() { return [{ sessionId: "session", title: "fixture" }]; },
+    async list() {
+      return [{ sessionId: "session", title: "fixture" }];
+    },
     async page() {
       if (++calls === 1) throw new Error("private path");
       return { items: [], hasMore: false };

@@ -1,11 +1,18 @@
 import type { SDKSessionInfo } from "@viewer/contracts/protocol";
-import type { SdkRecord } from "@viewer/contracts";
+import type { AgentSummary, DynamicWork, SdkRecord } from "@viewer/contracts";
 
 export interface HistorySummary {
   sessionId: SDKSessionInfo["sessionId"];
   title: string;
   updatedAt: string;
-  metadata: Pick<SDKSessionInfo, "cwd" | "gitBranch" | "tag" | "createdAt" | "archived" | "fileSize">;
+  userText?: string;
+  indexIncomplete?: boolean;
+  metadata: Pick<
+    SDKSessionInfo,
+    "cwd" | "gitBranch" | "tag" | "createdAt" | "archived" | "fileSize" | "firstPrompt"
+  > & {
+    hasDynamicWork?: boolean;
+  };
 }
 
 interface HistoryDetail extends HistorySummary {
@@ -24,6 +31,8 @@ export interface ClaudeHistory {
   list(): Promise<HistorySummary[]>;
   findByCliSessionId(cliSessionId: string): Promise<HistorySummary | null>;
   detail(sessionId: string): Promise<HistoryDetail | null>;
+  agents(sessionId: string): Promise<AgentSummary[]>;
+  workflows(sessionId: string, agentId?: string): Promise<DynamicWork[] | null>;
   page(sessionId: string, options: PageOptions): Promise<{ items: SdkRecord[]; hasMore: boolean } | null>;
 }
 

@@ -14,6 +14,33 @@ export interface SourceState {
 export interface SourceSnapshot {
   sources: SourceState[];
   scannedAt: string | null;
+  tools: ToolCatalog;
+}
+
+export interface ToolCatalog {
+  names: readonly string[];
+  aliases: Readonly<Record<string, string>>;
+}
+
+export interface AgentSummary {
+  id: string;
+  parentId?: string;
+  toolUseId?: string;
+  prompt?: string;
+  model?: string;
+  unavailable?: boolean;
+}
+
+export interface DynamicWork {
+  name: string;
+  runId?: string;
+  toolUseId?: string;
+  scriptPath?: string;
+  directory?: string;
+  script?: string;
+  source?: "sdk" | "file";
+  savedScript?: string;
+  warning?: string;
 }
 
 export interface DesktopMetadata {
@@ -28,8 +55,12 @@ export interface DesktopMetadata {
 export type ScienceRow = Record<string, string | number | null>;
 export type Artifact = { versions: ScienceRow[]; [key: string]: ScienceRow[string] | ScienceRow[] };
 
-export interface SessionMetadata extends DesktopMetadata, Pick<SDKSessionInfo, "fileSize" | "gitBranch" | "tag" | "archived"> {
+export interface SessionMetadata
+  extends DesktopMetadata, Pick<SDKSessionInfo, "fileSize" | "gitBranch" | "tag" | "archived"> {
   claude3p?: DesktopMetadata;
+  hasDynamicWork?: boolean;
+  backup?: boolean;
+  firstPrompt?: string;
   project?: { id: ScienceRow[string]; name: ScienceRow[string]; cwd: ScienceRow[string] } | null;
   rootFrameId?: string;
   frameCount?: number;

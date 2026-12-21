@@ -1,6 +1,8 @@
 export type {
   ToolInputSchemas,
   ToolOutputSchemas,
+  WorkflowInput,
+  WorkflowOutput,
   AgentInput,
   AgentOutput,
   BashInput,

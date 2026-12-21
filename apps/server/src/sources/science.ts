@@ -8,18 +8,53 @@ import type { Artifact, ScienceRecord, ScienceRow } from "@viewer/contracts";
 const SQLITE_COLUMNS = {
   projects: ["id", "project_id", "name", "title", "cwd", "path", "created_at", "updated_at"],
   frames: [
-    "id", "frame_id", "project_id", "parent_frame_id", "root_frame_id", "is_hidden",
-    "name", "title", "kind", "type", "status", "created_at", "updated_at",
+    "id",
+    "frame_id",
+    "project_id",
+    "parent_frame_id",
+    "root_frame_id",
+    "is_hidden",
+    "name",
+    "title",
+    "kind",
+    "type",
+    "status",
+    "created_at",
+    "updated_at",
   ],
   frame_messages: ["frame_id", "idx", "msg_json", "msg_uuid"],
   artifacts: [
-    "id", "artifact_id", "project_id", "frame_id", "name", "title", "path", "file_path",
-    "relative_path", "mime_type", "media_type", "kind", "type", "created_at", "updated_at",
+    "id",
+    "artifact_id",
+    "project_id",
+    "frame_id",
+    "name",
+    "title",
+    "path",
+    "file_path",
+    "relative_path",
+    "mime_type",
+    "media_type",
+    "kind",
+    "type",
+    "created_at",
+    "updated_at",
     "current_version_id",
   ],
   artifact_versions: [
-    "id", "artifact_id", "version_id", "version", "name", "title", "path", "file_path",
-    "relative_path", "mime_type", "media_type", "created_at", "updated_at",
+    "id",
+    "artifact_id",
+    "version_id",
+    "version",
+    "name",
+    "title",
+    "path",
+    "file_path",
+    "relative_path",
+    "mime_type",
+    "media_type",
+    "created_at",
+    "updated_at",
   ],
 };
 
@@ -33,7 +68,10 @@ function tableColumns(db: DatabaseSync, table: Table) {
   if (!Object.hasOwn(SQLITE_COLUMNS, table)) {
     throw new Error("SQLite 查询表不在允许列表中。");
   }
-  return db.prepare(`PRAGMA table_info(${quoteIdentifier(table)})`).all().map((row) => String(row.name));
+  return db
+    .prepare(`PRAGMA table_info(${quoteIdentifier(table)})`)
+    .all()
+    .map((row) => String(row.name));
 }
 
 function allowedColumns(db: DatabaseSync, table: Table, requiredColumns: string[] = []) {
@@ -47,8 +85,12 @@ function allowedColumns(db: DatabaseSync, table: Table, requiredColumns: string[
 
 function readAllowedRows(db: DatabaseSync, table: Table, requiredColumns: string[] = []): ScienceRow[] {
   const selected = allowedColumns(db, table, requiredColumns);
-  const rows = db.prepare(`SELECT ${selected.map(quoteIdentifier).join(", ")} FROM ${quoteIdentifier(table)}`).all();
-  return rows.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, scalar(value)])));
+  const rows = db
+    .prepare(`SELECT ${selected.map(quoteIdentifier).join(", ")} FROM ${quoteIdentifier(table)}`)
+    .all();
+  return rows.map((row) =>
+    Object.fromEntries(Object.entries(row).map(([key, value]) => [key, scalar(value)])),
+  );
 }
 
 function firstValue(row: ScienceRow | null, keys: string[]) {
@@ -79,7 +121,9 @@ function omitAttachmentBodies(value: unknown, insideAttachment = false): unknown
   if (!value || typeof value !== "object" || value instanceof Uint8Array) return value;
   const result: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value)) {
-    const attachmentField = /^(attachment|attachments|artifact|artifacts|fileArtifact|file_artifact)$/i.test(key);
+    const attachmentField = /^(attachment|attachments|artifact|artifacts|fileArtifact|file_artifact)$/i.test(
+      key,
+    );
     if ((insideAttachment || attachmentField) && /^(content|data|body|bytes|blob|base64)$/i.test(key)) {
       result[key] = "[附件正文已省略]";
     } else {
@@ -91,11 +135,19 @@ function omitAttachmentBodies(value: unknown, insideAttachment = false): unknown
 
 function artifactMetadata(row: ScienceRow, versions: ScienceRow[]): Artifact {
   const id = firstValue(row, ["artifact_id", "id"]);
-  const versionRows = versions.filter((version) => String(firstValue(version, ["artifact_id"])) === String(id));
+  const versionRows = versions.filter(
+    (version) => String(firstValue(version, ["artifact_id"])) === String(id),
+  );
   return { ...row, versions: versionRows };
 }
 
-function cspSessionGroups(dbPath: string, projects: ScienceRow[], frames: ScienceRow[], artifacts: ScienceRow[], versions: ScienceRow[]) {
+function cspSessionGroups(
+  dbPath: string,
+  projects: ScienceRow[],
+  frames: ScienceRow[],
+  artifacts: ScienceRow[],
+  versions: ScienceRow[],
+) {
   const projectById = new Map<string, ScienceRow>();
   for (const project of projects) {
     const id = firstValue(project, ["project_id", "id"]);
@@ -110,7 +162,11 @@ function cspSessionGroups(dbPath: string, projects: ScienceRow[], frames: Scienc
     const projectId = firstValue(frame, ["project_id"]);
     const groupKey = `${projectId ?? "unknown"}\u0000${rootFrameId}`;
     if (!groups.has(groupKey)) {
-      groups.set(groupKey, { projectId: projectId === null ? null : String(projectId), rootFrameId: String(rootFrameId), frames: [] });
+      groups.set(groupKey, {
+        projectId: projectId === null ? null : String(projectId),
+        rootFrameId: String(rootFrameId),
+        frames: [],
+      });
     }
     groups.get(groupKey)!.frames.push(frame);
   }
@@ -119,43 +175,53 @@ function cspSessionGroups(dbPath: string, projects: ScienceRow[], frames: Scienc
   for (const group of groups.values()) {
     const project = group.projectId ? projectById.get(group.projectId) || null : null;
     const frameIds = group.frames.map((frame) => String(firstValue(frame, ["frame_id", "id"])));
-    const root = group.frames.find((frame) => String(firstValue(frame, ["frame_id", "id"])) === group.rootFrameId)
-      || group.frames.find((frame) => !firstValue(frame, ["parent_frame_id"]))
-      || group.frames[0];
-    const relatedArtifacts = artifacts.filter((artifact) => {
-      const frameId = firstValue(artifact, ["frame_id"]);
-      const projectId = firstValue(artifact, ["project_id"]);
-      return (frameId !== null && frameIds.includes(String(frameId)))
-        || (projectId !== null && group.projectId && String(projectId) === group.projectId);
-    }).map((artifact) => artifactMetadata(artifact, versions));
-    const title = firstValue(root, ["title", "name"])
-      || firstValue(project, ["title", "name"])
-      || `Claude Science frame ${group.rootFrameId}`;
+    const root =
+      group.frames.find((frame) => String(firstValue(frame, ["frame_id", "id"])) === group.rootFrameId) ||
+      group.frames.find((frame) => !firstValue(frame, ["parent_frame_id"])) ||
+      group.frames[0];
+    const relatedArtifacts = artifacts
+      .filter((artifact) => {
+        const frameId = firstValue(artifact, ["frame_id"]);
+        const projectId = firstValue(artifact, ["project_id"]);
+        return (
+          (frameId !== null && frameIds.includes(String(frameId))) ||
+          (projectId !== null && group.projectId && String(projectId) === group.projectId)
+        );
+      })
+      .map((artifact) => artifactMetadata(artifact, versions));
+    const title =
+      firstValue(root, ["title", "name"]) ||
+      firstValue(project, ["title", "name"]) ||
+      `Claude Science frame ${group.rootFrameId}`;
     const metadata = {
-      project: project ? {
-        id: firstValue(project, ["project_id", "id"]),
-        name: firstValue(project, ["title", "name"]),
-        cwd: firstValue(project, ["cwd", "path"]),
-      } : null,
+      project: project
+        ? {
+            id: firstValue(project, ["project_id", "id"]),
+            name: firstValue(project, ["title", "name"]),
+            cwd: firstValue(project, ["cwd", "path"]),
+          }
+        : null,
       rootFrameId: group.rootFrameId,
       frameCount: group.frames.length,
       artifactCount: relatedArtifacts.length,
     };
     const safeFrames = group.frames.map((frame) => ({ ...frame }));
-    sessions.push(makeSession({
-      source: "claude-science",
-      title: String(title),
-      sessionId: `${group.projectId || "unknown"}:${group.rootFrameId}`,
-      metadata,
-      streams: [{ kind: "sqlite-messages", label: "Claude Science 消息/工具记录" }],
-      details: {
-        dbPath,
-        projectId: group.projectId,
-        frameIds,
-        frames: safeFrames,
-        artifacts: relatedArtifacts,
-      },
-    }));
+    sessions.push(
+      makeSession({
+        source: "claude-science",
+        title: String(title),
+        sessionId: `${group.projectId || "unknown"}:${group.rootFrameId}`,
+        metadata,
+        streams: [{ kind: "sqlite-messages", label: "Claude Science 消息/工具记录" }],
+        details: {
+          dbPath,
+          projectId: group.projectId,
+          frameIds,
+          frames: safeFrames,
+          artifacts: relatedArtifacts,
+        },
+      }),
+    );
   }
   return sessions;
 }
@@ -186,12 +252,24 @@ export async function scanCsp(orgsRoot: string): Promise<SourceResult> {
     if (errorCode(error) === "ENOENT") {
       return {
         sessions: [],
-        status: { id: "claude-science", status: "unavailable", message: "未找到 Claude Science CSP 数据目录。", sessionCount: 0, warnings: [] },
+        status: {
+          id: "claude-science",
+          status: "unavailable",
+          message: "未找到 Claude Science CSP 数据目录。",
+          sessionCount: 0,
+          warnings: [],
+        },
       };
     }
     return {
       sessions: [],
-      status: { id: "claude-science", status: "error", message: shortError(error), sessionCount: 0, warnings: [] },
+      status: {
+        id: "claude-science",
+        status: "error",
+        message: shortError(error),
+        sessionCount: 0,
+        warnings: [],
+      },
     };
   }
 
@@ -215,7 +293,13 @@ export async function scanCsp(orgsRoot: string): Promise<SourceResult> {
     sessions,
     status: {
       id: "claude-science",
-      status: warnings.length ? (sessions.length ? "warning" : "error") : databaseCount ? "available" : "unavailable",
+      status: warnings.length
+        ? sessions.length
+          ? "warning"
+          : "error"
+        : databaseCount
+          ? "available"
+          : "unavailable",
       message: warnings[0] || (databaseCount ? null : "未找到 operon-cli.db。"),
       sessionCount: sessions.length,
       warnings,
@@ -229,10 +313,13 @@ export function readCspMessagePage(session: IndexedSession, offset: number, limi
   try {
     const available = tableColumns(db, "frame_messages");
     const required = ["frame_id", "idx", "msg_json"];
-    if (required.some((column) => !available.includes(column))) throw new Error("CSP frame_messages schema 已变化。");
+    if (required.some((column) => !available.includes(column)))
+      throw new Error("CSP frame_messages schema 已变化。");
     const columns = required.concat(available.includes("msg_uuid") ? ["msg_uuid"] : []);
     const placeholders = session.frameIds.map(() => "?").join(", ");
-    const statement = db.prepare(`SELECT ${columns.map(quoteIdentifier).join(", ")} FROM "frame_messages" WHERE "frame_id" IN (${placeholders}) ORDER BY "frame_id", "idx" LIMIT ? OFFSET ?`);
+    const statement = db.prepare(
+      `SELECT ${columns.map(quoteIdentifier).join(", ")} FROM "frame_messages" WHERE "frame_id" IN (${placeholders}) ORDER BY "frame_id", "idx" LIMIT ? OFFSET ?`,
+    );
     const rows = statement.all(...session.frameIds, limit + 1, offset);
     const hasMore = rows.length > limit;
     const items: ScienceRecord[] = rows.slice(0, limit).map((row) => ({

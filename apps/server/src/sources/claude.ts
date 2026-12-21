@@ -60,7 +60,10 @@ function metadataFields(value: unknown): DesktopMetadata {
   for (const [target, names] of fields) {
     for (const name of names) {
       const candidate: unknown = Reflect.get(value, name);
-      if ((typeof candidate === "string" || typeof candidate === "number") && String(candidate).length <= 2048) {
+      if (
+        (typeof candidate === "string" || typeof candidate === "number") &&
+        String(candidate).length <= 2048
+      ) {
         if (target === "createdAt" || target === "updatedAt") result[target] = candidate;
         else result[target] = String(candidate);
         break;
@@ -84,7 +87,7 @@ function sdkSession(summary: HistorySummary, history: ClaudeHistory, source: Sou
     ...summary,
     source,
     streams: [{ kind: "sdk", label: "Claude Agent SDK" }],
-    details: { history },
+    details: { history, userText: summary.userText, indexIncomplete: summary.indexIncomplete },
   });
 }
 
@@ -93,23 +96,52 @@ async function sdkSessions(history: ClaudeHistory, source: SourceId) {
   return summaries.map((summary) => sdkSession(summary, history, source));
 }
 
-export async function scanClaudeCode(history: ClaudeHistory): Promise<SourceResult> {
+export async function scanClaudeCode(
+  histories: ClaudeHistory[],
+  backups?: ClaudeHistory,
+): Promise<SourceResult> {
   const id = "claude-code";
-  try {
-    const sessions = await sdkSessions(history, id);
-    return {
-      sessions,
-      status: { id, status: "available", sessionCount: sessions.length, warnings: [] },
-    };
-  } catch {
-    return {
-      sessions: [],
-      status: { id, status: "error", message: "Claude Agent SDK 无法列出会话。", sessionCount: 0, warnings: [] },
-    };
+  const sessions: IndexedSession[] = [];
+  const warnings: string[] = [];
+  const liveIds = new Set<string>();
+  let available = false;
+  for (const history of backups ? [...histories, backups] : histories) {
+    try {
+      const group = await sdkSessions(history, id);
+      for (const session of group) {
+        const key = session.sessionId.toLowerCase();
+        if (history === backups) {
+          if (liveIds.has(key)) continue;
+          session.metadata.backup = true;
+        } else liveIds.add(key);
+        sessions.push(session);
+      }
+      if (history !== backups || group.length) available = true;
+    } catch {
+      warnings.push(
+        history === backups ? "无法通过 SDK 查询会话备份。" : "Claude Agent SDK 无法列出一个配置目录的会话。",
+      );
+    }
   }
+  if (sessions.some((session) => session.indexIncomplete))
+    warnings.push("部分会话正文索引失败，仍可搜索摘要。");
+  return {
+    sessions,
+    status: {
+      id,
+      status: !available ? "error" : warnings.length ? "warning" : "available",
+      message: warnings[0] || null,
+      sessionCount: sessions.length,
+      warnings,
+    },
+  };
 }
 
-export async function scanDesktop(root: string, id: "claude-3p" | "claude-local-agent-mode", code?: { sessions: IndexedSession[]; history: ClaudeHistory }): Promise<SourceResult> {
+export async function scanDesktop(
+  root: string,
+  id: "claude-3p" | "claude-local-agent-mode",
+  code?: { sessions: IndexedSession[]; history: ClaudeHistory },
+): Promise<SourceResult> {
   const { files, configDirs, warnings, rootExists } = await listDesktopMetadata(root);
   if (!rootExists) {
     return {
@@ -123,7 +155,7 @@ export async function scanDesktop(root: string, id: "claude-3p" | "claude-local-
     // Cowork 的每个嵌套目录是独立的 SDK 配置，串行查询避免同时启动大量进程。
     for (const dir of configDirs) {
       try {
-        sessions.push(...await sdkSessions(createConfigHistory(dir), id));
+        sessions.push(...(await sdkSessions(createConfigHistory(dir), id)));
       } catch {
         warnings.push("无法通过 Claude Agent SDK 查询一个 Cowork 目录。");
       }
@@ -165,13 +197,15 @@ export async function scanDesktop(root: string, id: "claude-3p" | "claude-local-
     } else {
       const ambiguous = match === null;
       if (ambiguous) warnings.push("多个 SDK 会话具有相同 ID，未关联桌面端元数据。");
-      sessions.push(makeSession({
-        source: id,
-        title: metadata.title || metadata.sessionId || metadata.cliSessionId || key,
-        sessionId: metadata.sessionId || metadata.cliSessionId || key,
-        metadata,
-        details: { associationStatus: ambiguous ? "ambiguous" : "transcript-not-found" },
-      }));
+      sessions.push(
+        makeSession({
+          source: id,
+          title: metadata.title || metadata.sessionId || metadata.cliSessionId || key,
+          sessionId: metadata.sessionId || metadata.cliSessionId || key,
+          metadata,
+          details: { associationStatus: ambiguous ? "ambiguous" : "transcript-not-found" },
+        }),
+      );
     }
   }
 

@@ -84,7 +84,8 @@ async function serveProductionFile(request: IncomingMessage, response: ServerRes
   response.writeHead(200, {
     "content-type": MIME_TYPES.get(path.extname(filePath).toLowerCase()) || "application/octet-stream",
     "content-length": stat.size,
-    "cache-control": path.basename(filePath) === "index.html" ? "no-cache" : "public, max-age=31536000, immutable",
+    "cache-control":
+      path.basename(filePath) === "index.html" ? "no-cache" : "public, max-age=31536000, immutable",
     "x-content-type-options": "nosniff",
   });
   if (request.method === "HEAD") response.end();
@@ -161,16 +162,18 @@ export async function startServer({
   const mode = development ? "development" : "production";
   const address = httpServer.address();
   const actualPort = address && typeof address !== "string" ? address.port : configuredPort;
-  if (isMain) process.stdout.write(`Claude session viewer (${mode}) listening at http://127.0.0.1:${actualPort}\n`);
-  const close = () => new Promise<void>((resolve, reject) => {
-    httpServer.close((error) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-      Promise.resolve(vite?.close()).then(resolve, reject);
+  if (isMain)
+    process.stdout.write(`Claude session viewer (${mode}) listening at http://127.0.0.1:${actualPort}\n`);
+  const close = () =>
+    new Promise<void>((resolve, reject) => {
+      httpServer.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        Promise.resolve(vite?.close()).then(resolve, reject);
+      });
     });
-  });
   process.once("SIGINT", close);
   process.once("SIGTERM", close);
   return { server: httpServer, discovery, vite, close };
