@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createApiHandler } from "./api.ts";
 import { createDiscoveryService } from "./discovery.ts";
 
-const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const DIST_ROOT = path.join(PROJECT_ROOT, "dist");
 const MIME_TYPES = new Map([
   [".css", "text/css; charset=utf-8"],

@@ -3,8 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { createDiscoveryService } from "../server/discovery.ts";
-import { startServer } from "../server/index.ts";
+import { createDiscoveryService } from "../apps/server/src/discovery.ts";
+import { startServer } from "../apps/server/src/index.ts";
 
 test("runs Vite middleware and local discovery API on one loopback Node server", async (context) => {
   const homeDir = await mkdtemp(path.join(os.tmpdir(), "claude-viewer-server-fixture-"));

@@ -33,12 +33,14 @@ Desktop 元数据仅提取会话标识、标题、工作目录与时间。Deskto
 
 “单 Workflow”保留独立入口，在浏览器中打开单个工作流 JSON，展示脚本、阶段、日志、结果和原始顺序的进度。文件无需上传。
 
-## 协议与本地 API
+## 工作区与本地 API
 
-- [protocol](shared/protocol/index.ts) 通过 `export type` 统一导出官方 SDK 的会话、消息和工具类型。两端用 `import type` 引用，类型随依赖版本更新。SDK 的 `SessionMessage.message` 保持 `unknown`，由[消息展示函数](src/lib/messages.ts)检查具体字段。
-- [protocol-impl](server/protocol-impl/index.ts) 只导出 SDK 的 `listSessions`、`getSessionInfo`、`getSessionMessages`、`listSubagents` 和 `getSubagentMessages`，保留原始参数、返回值与错误。
-- [protocol-impl-warp](server/protocol-impl-warp/index.ts) 按[组合查询接口](server/protocol-impl-warp/types.ts)实现会话摘要、按 ID 直查、详情和分页查询。主会话包含系统消息，子代理 ID 必须属于当前会话。每次多取一条判断是否有下一页。
-- [discovery.ts](server/discovery.ts) 合并各来源，生成当前索引内有效的不透明 ID 和分页游标。[本地 API](server/api.ts) 和 [Web 客户端](src/api/client.ts) 共用[查看器类型](shared/viewer.ts)。浏览器不能指定文件路径、项目目录或 SDK 配置。
+根目录的 npm workspaces 负责安装依赖和调度构建。服务位于 `apps/server`，各来源适配器在 `src/sources` 中独立查询并交给索引合并。`packages/contracts` 只导出类型，供各端共享。
+
+- [protocol](packages/contracts/src/protocol/index.ts) 通过 `export type` 统一导出官方 SDK 的会话、消息和工具类型。两端用 `import type` 引用，类型随依赖版本更新。SDK 的 `SessionMessage.message` 保持 `unknown`，由[消息展示函数](src/lib/messages.ts)检查具体字段。
+- [protocol-impl](apps/server/src/protocol-impl/index.ts) 只导出 SDK 的 `listSessions`、`getSessionInfo`、`getSessionMessages`、`listSubagents` 和 `getSubagentMessages`，保留原始参数、返回值与错误。
+- [protocol-impl-warp](apps/server/src/protocol-impl-warp/index.ts) 按[组合查询接口](apps/server/src/protocol-impl-warp/types.ts)实现会话摘要、按 ID 直查、详情和分页查询。主会话包含系统消息，子代理 ID 必须属于当前会话。每次多取一条判断是否有下一页。
+- [discovery.ts](apps/server/src/discovery.ts) 合并各来源，生成当前索引内有效的不透明 ID 和分页游标。[本地 API](apps/server/src/api.ts) 和 [Web 客户端](src/api/client.ts) 共用[查看器类型](packages/contracts/src/viewer.ts)。浏览器不能指定文件路径、项目目录或 SDK 配置。
 
 | 请求 | 结果 |
 | --- | --- |

@@ -4,8 +4,8 @@ import { createServer, get as httpGet } from "node:http";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { createApiHandler } from "../server/api.ts";
-import { createDiscoveryService } from "../server/discovery.ts";
+import { createApiHandler } from "../apps/server/src/api.ts";
+import { createDiscoveryService } from "../apps/server/src/discovery.ts";
 import { writeHistory } from "../fixtures/sdk-history.js";
 
 test("serves discovery API only for loopback hosts and accepts only current opaque session IDs", async (context) => {

@@ -1,4 +1,4 @@
-import type { SDKSessionInfo, SessionMessage } from "../../shared/protocol/index.ts";
+import type { SDKSessionInfo, SessionMessage } from "@viewer/contracts/protocol";
 import type { ClaudeHistory, HistorySummary } from "./types.ts";
 import * as localProtocol from "../protocol-impl/index.ts";
 

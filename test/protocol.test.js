@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as sdk from "@anthropic-ai/claude-agent-sdk";
-import * as protocol from "../server/protocol-impl/index.ts";
-import { createClaudeHistory } from "../server/protocol-impl-warp/index.ts";
+import * as protocol from "../apps/server/src/protocol-impl/index.ts";
+import { createClaudeHistory } from "../apps/server/src/protocol-impl-warp/index.ts";
 
 test("the protocol surface consists only of the original read-only SDK methods", () => {
   const methods = ["getSessionInfo", "getSessionMessages", "getSubagentMessages", "listSessions", "listSubagents"];

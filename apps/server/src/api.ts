@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { SourceSnapshot, SessionList, SessionDetail, RecordPage } from "../shared/viewer.ts";
+import type { SourceSnapshot, SessionList, SessionDetail, RecordPage } from "@viewer/contracts";
 import type { DiscoveryService } from "./discovery.ts";
 import { InvalidCursor } from "./discovery.ts";
 

@@ -1,4 +1,4 @@
-import type { SessionMessage } from "../../shared/protocol/index.ts";
+import type { SessionMessage } from "@viewer/contracts/protocol";
 import { array, escapeMarkdownLabel, fields, isObject, isStructuralContentKey, type Fields } from "./values.ts";
 
 type TextPart = { kind: "markdown" | "summary"; label: string; text: string };

@@ -6,9 +6,9 @@ import path from "node:path";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { writeHistory } from "../fixtures/sdk-history.js";
-import { createDiscoveryService, InvalidCursor } from "../server/discovery.ts";
-import { createConfigHistory } from "../server/protocol-impl-warp/config-history.ts";
-import { createClaudeHistory } from "../server/protocol-impl-warp/index.ts";
+import { createDiscoveryService, InvalidCursor } from "../apps/server/src/discovery.ts";
+import { createConfigHistory } from "../apps/server/src/protocol-impl-warp/config-history.ts";
+import { createClaudeHistory } from "../apps/server/src/protocol-impl-warp/index.ts";
 
 const tempRoots = [];
 

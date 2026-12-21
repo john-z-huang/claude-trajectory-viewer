@@ -1,5 +1,5 @@
-import type { SDKSessionInfo } from "../../shared/protocol/index.ts";
-import type { SdkRecord } from "../../shared/viewer.ts";
+import type { SDKSessionInfo } from "@viewer/contracts/protocol";
+import type { SdkRecord } from "@viewer/contracts";
 
 export interface HistorySummary {
   sessionId: SDKSessionInfo["sessionId"];

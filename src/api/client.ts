@@ -1,4 +1,4 @@
-import type { RecordPage, SessionDetail, SessionList, SourceId, SourceSnapshot } from "../../shared/viewer.ts";
+import type { RecordPage, SessionDetail, SessionList, SourceId, SourceSnapshot } from "@viewer/contracts";
 import { isObject } from "../lib/values.ts";
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {

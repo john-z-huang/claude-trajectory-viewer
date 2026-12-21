@@ -1,7 +1,7 @@
 import type { ChangeEvent } from "react";
 import type {
   Artifact, SessionDetail, SessionRecord, SessionSummary, SourceId, SourceState as Source,
-} from "../shared/viewer.ts";
+} from "@viewer/contracts";
 import { viewerApi } from "./api/client.ts";
 import { fields } from "./lib/values.ts";
 import {
