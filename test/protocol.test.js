@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as sdk from "@anthropic-ai/claude-agent-sdk";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import * as protocol from "../apps/server/src/protocol-impl/index.ts";
 import { createClaudeHistory } from "../apps/server/src/protocol-impl-warp/index.ts";
+
+// 与协议实现从同一工作区解析，根包可能使用另一版 SDK。
+const serverRequire = createRequire(new URL("../apps/server/package.json", import.meta.url));
+const sdk = await import(pathToFileURL(serverRequire.resolve("@anthropic-ai/claude-agent-sdk")).href);
 
 test("only original read-only SDK methods and static tool descriptors cross the protocol boundary", () => {
   const methods = [

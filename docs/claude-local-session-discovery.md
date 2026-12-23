@@ -4,7 +4,7 @@
 
 ## 会话如何进入列表
 
-1. [协议实现](../apps/server/src/protocol-impl/index.ts) 直接导出 Claude Agent SDK 的只读历史接口。[组合查询层](../apps/server/src/protocol-impl-warp/index.ts) 先调用 `listSessions()`，再用 `getSessionInfo()` 确认列表遗漏的候选 ID。文件名仅用于发现候选项。查看器不自行解析 Claude 会话 JSONL。
+1. [协议实现](../apps/server/src/protocol-impl/index.ts) 直接导出 Claude Agent SDK 的只读历史接口。[组合查询层](../apps/server/src/protocol-impl-warp/index.ts) 先调用 `listSessions()`，再用 `getSessionInfo()` 确认列表遗漏的候选 ID。分页时，[上下文提取器](../apps/server/src/protocol-impl-warp/session-context.ts) 从唯一匹配的普通 JSONL 文件沿 SDK 消息的父链提取附件和注入文本，分别通过 `context` 和 `injected` 补充展示。文件缺失、有歧义或为链接时保留 SDK 结果。
 2. 默认配置为 `~/.claude`。显式配置的其他目录通过[隔离进程](../apps/server/src/protocol-impl-warp/config-history.ts)查询。排除 `~/.claude_qwen`。各配置的同 ID 会话分别保留，配置目录已有的会话优先于同 ID 的根目录备份。
 3. [备份适配器](../apps/server/src/protocol-impl-warp/backup-history.ts) 将根目录 UUID 命名的备份及配套子代理文件临时复制到独立的 SDK 项目目录。查询结束后清理临时目录。个人备份应保留在本机，提交前检查 Git 跟踪状态。
 4. [Desktop 适配器](../apps/server/src/sources/claude.ts) 优先用 `cliSessionId` 匹配，其次用 `sessionId`。列表没有匹配时，Desktop Code 会按 `cliSessionId` 在主配置中直查。若存在多个匹配、查询失败或 SDK 查不到轨迹，保留元数据并标出关联状态。Cowork 使用各自嵌套的配置查询。

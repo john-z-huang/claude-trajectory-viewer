@@ -219,7 +219,7 @@ export function MessageRow({
         <details className="workflow-context" open={matched}>
           <summary>
             {row.kind === "context"
-              ? "主会话请求"
+              ? (row.label ?? "主会话请求")
               : "Dynamic Work · " +
                 (row.status === "completed"
                   ? "运行完成"
@@ -228,12 +228,14 @@ export function MessageRow({
                     : row.status || "运行通知")}
           </summary>
           <Code text={row.text} />
-          <div className="raw-actions">
-            <button onClick={() => setRaw(row.raw)}>
-              <Braces />
-              原始消息
-            </button>
-          </div>
+          {!(row.kind === "context" && row.label) && (
+            <div className="raw-actions">
+              <button onClick={() => setRaw(row.raw)}>
+                <Braces />
+                原始消息
+              </button>
+            </div>
+          )}
         </details>
       ) : row.kind === "system" ? (
         <button className="system-divider" onClick={() => setRaw(row.raw)}>

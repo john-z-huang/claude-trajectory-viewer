@@ -15,10 +15,11 @@ async function entries(directory: string) {
 }
 
 // 仅从普通文件名取得待 SDK 确认的 UUID，不打开轨迹。脚本只枚举固定的会话目录。
-export async function projectFiles(sessionId?: string) {
+export async function projectFiles(sessionId?: string, agentId?: string) {
   const scripts = new Map<string, ScriptFile[]>();
   const candidates = new Set<string>();
-  const result = { candidates, scripts };
+  const transcripts: string[] = [];
+  const result = { candidates, scripts, transcripts };
   if (sessionId !== undefined && !sessionPattern.test(sessionId)) return result;
   const config = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
   const root = await fs.realpath(config).catch(() => null);
@@ -30,8 +31,13 @@ export async function projectFiles(sessionId?: string) {
     if (!project.isDirectory()) continue;
     const parent = path.join(projects, project.name);
     const ids: string[] = [];
-    if (sessionId) ids.push(sessionId);
-    else {
+    if (sessionId) {
+      ids.push(sessionId);
+      const file = agentId
+        ? path.join(parent, sessionId, "subagents", "agent-" + agentId + ".jsonl")
+        : path.join(parent, sessionId + ".jsonl");
+      if ((await fs.realpath(file).catch(() => null)) === file) transcripts.push(file);
+    } else {
       for (const entry of await entries(parent)) {
         if (entry.isDirectory() && sessionPattern.test(entry.name)) ids.push(entry.name);
         if (entry.isFile() && entry.name.endsWith(".jsonl")) {

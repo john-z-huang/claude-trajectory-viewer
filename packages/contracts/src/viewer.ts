@@ -96,7 +96,14 @@ export interface SessionDetail extends SessionSummary {
   streams: { kind: "sdk" | "sqlite-messages"; label: string }[];
 }
 
+export interface SessionContext {
+  label: string;
+  text: string;
+}
+
 export interface SdkRecord {
+  context?: SessionContext[];
+  injected?: SessionContext;
   category: "sdk-message";
   message: SessionMessage;
   workflowPrompt?: { kind: "request" | "task"; text: string };
