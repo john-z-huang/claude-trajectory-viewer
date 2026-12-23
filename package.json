@@ -7,18 +7,30 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "node server/index.js --dev",
-    "build": "vite build",
-    "start": "node server/index.js",
-    "test": "node --test"
-  },
-  "dependencies": {
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1"
+    "dev": "npm run dev -w @viewer/server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run typecheck && npm run build -w @viewer/web",
+    "start": "npm run start -w @viewer/server",
+    "test": "node --experimental-strip-types --test",
+    "lint": "eslint apps packages test fixtures eslint.config.js --max-warnings 0",
+    "lint:fix": "npm run lint -- --fix",
+    "format": "prettier --write apps packages test fixtures eslint.config.js package.json tsconfig.base.json .prettierrc.json",
+    "format:check": "prettier --check apps packages test fixtures eslint.config.js package.json tsconfig.base.json .prettierrc.json",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test"
   },
   "devDependencies": {
-    "vite": "^7.1.3"
-  }
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
 }

@@ -1,5 +1,7 @@
 # 会话对话 JSON Markdown 渲染改造计划
 
+> 历史记录。当前页面通过 [timeline.ts](../../../packages/client-runtime/src/timeline.ts) 生成轨迹，旧版文件导入与渲染流程已移除。
+
 - 记录日期：2026-10-19
 - 状态：范围内实现已完成；未运行测试或构建。
 - Serena 计划名：`archive-plans/PLAN-session-json-markdown-rendering`

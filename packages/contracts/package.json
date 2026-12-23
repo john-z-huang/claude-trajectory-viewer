@@ -1,0 +1,17 @@
+{
+  "name": "@viewer/contracts",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "exports": {
+    ".": {
+      "types": "./src/viewer.ts"
+    },
+    "./protocol": {
+      "types": "./src/protocol/index.ts"
+    }
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.353"
+  }
+}

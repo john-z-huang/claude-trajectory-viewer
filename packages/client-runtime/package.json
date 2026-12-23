@@ -1,0 +1,14 @@
+{
+  "name": "@viewer/client-runtime",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "exports": {
+    "./timeline": "./src/timeline.ts",
+    "./sessions": "./src/sessions.ts",
+    "./api": "./src/api.ts"
+  },
+  "dependencies": {
+    "@viewer/contracts": "*"
+  }
+}
