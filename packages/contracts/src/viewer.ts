@@ -120,7 +120,10 @@ export interface ScienceRecord {
 
 export type SessionRecord = SdkRecord | ScienceRecord;
 
+export type ContextStatus = "complete" | "unknown" | "failed";
+
 export interface RecordPage {
+  contextStatus?: ContextStatus;
   items: SessionRecord[];
   nextCursor: string | null;
   done: boolean;

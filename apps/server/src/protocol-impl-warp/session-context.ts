@@ -2,24 +2,7 @@ import { constants, promises as fs } from "node:fs";
 import type { SdkRecord, SessionContext } from "@viewer/contracts";
 import { projectFiles } from "./workflow-files.ts";
 
-const labels = new Map(
-  Object.entries({
-    instructions: "全局与项目指令",
-    session_context: "会话注入指令",
-    prompt_snapshot: "系统提示词",
-    skill_listing: "Skills 清单",
-    invoked_skills: "已调用的 Skills",
-    mcp_instructions_delta: "MCP Server 指令",
-    deferred_tools_delta: "可用工具变更",
-    agent_listing_delta: "可用代理变更",
-    sandbox_instructions: "沙箱指令",
-    hook_additional_context: "Hook 附加上下文",
-    environment: "运行环境",
-    model: "模型信息",
-    command_permissions: "命令权限",
-    nested_memory: "加载的指令",
-  }),
-);
+import { contextLabels } from "@viewer/contracts/context";
 
 function text(value: unknown): string {
   if (typeof value === "string") return value.trim();
@@ -32,11 +15,11 @@ function text(value: unknown): string {
 function context(row: Record<string, unknown>): SessionContext | undefined {
   if (row.type === "user" && row.isMeta === true) {
     const body = text(row.message);
-    if (body) return { label: "注入指令", text: body };
+    if (body) return { label: contextLabels.get("injected")!, text: body };
   }
   if (row.type !== "attachment" || !row.attachment) return;
   const a = row.attachment as Record<string, unknown>;
-  const label = typeof a.type === "string" && labels.get(a.type);
+  const label = typeof a.type === "string" && contextLabels.get(a.type);
   if (!label) return;
   const body =
     text(row.rendered) ||
@@ -53,12 +36,12 @@ function context(row: Record<string, unknown>): SessionContext | undefined {
     [text(a.addedBlocks) || text(a.addedNames), text(a.removedNames) && "移除：" + text(a.removedNames)]
       .filter(Boolean)
       .join("\n");
-  if (body) return { label, text: body };
+  return { label, text: body || "记录未提供可读正文，无法确认内容" };
 }
 
 // 只补充 SDK 已选中消息的前置上下文，不按物理行序混入其他分支。
 export async function attachContext(items: SdkRecord[], sessionId: string, agentId?: string) {
-  if (!items.length || (agentId !== undefined && !/^[\w-]+$/.test(agentId))) return;
+  if (agentId !== undefined && !/^[\w-]+$/.test(agentId)) return;
   const { transcripts } = await projectFiles(sessionId, agentId);
   if (transcripts.length !== 1) return;
   const file = transcripts[0];
@@ -67,6 +50,8 @@ export async function attachContext(items: SdkRecord[], sessionId: string, agent
   const parents = new Map<string, string>();
   const targets = new Set(items.map((item) => item.message.uuid));
   const contexts = new Map<string, SessionContext>();
+  const records = new Set<string>();
+  let complete = true;
   const intermediate = new Set<string>();
   try {
     const stat = await handle.stat();
@@ -81,6 +66,7 @@ export async function attachContext(items: SdkRecord[], sessionId: string, agent
         continue;
       }
       if (row?.sessionId !== sessionId || typeof row.uuid !== "string") continue;
+      records.add(row.uuid);
       if (!targets.has(row.uuid) && row.type !== "attachment" && row.isMeta !== true) continue;
       if (typeof row.parentUuid === "string") parents.set(row.uuid, row.parentUuid);
       // 子代理 SDK 会将元消息作为独立用户消息分页返回。
@@ -92,8 +78,9 @@ export async function attachContext(items: SdkRecord[], sessionId: string, agent
   } finally {
     await handle.close();
   }
-  const seen = targets;
+  const seen = new Set(targets);
   for (const item of items) {
+    if (!records.has(item.message.uuid)) complete = false;
     const own = contexts.get(item.message.uuid);
     if (own && item.message.type === "user") item.injected = own;
     const entries: SessionContext[] = [];
@@ -104,6 +91,8 @@ export async function attachContext(items: SdkRecord[], sessionId: string, agent
       if (entry) entries.push(entry);
       id = parents.get(id);
     }
+    if (id && !records.has(id)) complete = false;
     if (entries.length) item.context = entries.reverse();
   }
+  return complete;
 }

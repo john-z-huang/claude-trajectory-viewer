@@ -109,7 +109,11 @@ export function createClaudeHistory(protocol: typeof localProtocol = localProtoc
       });
       if (protocol === localProtocol) {
         // 附加日志不可用时保留原始 SDK 页面。
-        await attachContext(items, sessionId, agentId).catch(() => undefined);
+        const contextStatus = await attachContext(items, sessionId, agentId).then(
+          (complete) => (complete ? ("complete" as const) : ("unknown" as const)),
+          () => "failed" as const,
+        );
+        return { items, hasMore: messages.length > limit, contextStatus };
       }
       return { items, hasMore: messages.length > limit };
     },

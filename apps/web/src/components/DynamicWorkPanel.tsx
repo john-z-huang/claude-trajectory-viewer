@@ -73,7 +73,7 @@ function Source({ run }: { run: DynamicWork }) {
 }
 
 export function DynamicWorkPanel({ id, agent }: { id: string; agent: string }) {
-  const [runs, setRuns] = useState<DynamicWork[]>([]);
+  const [runs, setRuns] = useState<DynamicWork[]>();
   const [selected, setSelected] = useState(0);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -103,8 +103,9 @@ export function DynamicWorkPanel({ id, agent }: { id: string; agent: string }) {
         </button>
       </p>
     );
+  if (!runs) return <p className="hint">正在读取 Dynamic Work…</p>;
   const run = runs[selected];
-  if (!run) return null;
+  if (!run) return <p className="hint">{agent ? "当前子代理" : "当前会话"}没有 Dynamic Work 记录</p>;
   return (
     <details open className="dynamic-work">
       <summary>

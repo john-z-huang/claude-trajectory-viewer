@@ -218,7 +218,13 @@ export function createDiscoveryService({
     const nextCursor = page.hasMore
       ? Buffer.from(JSON.stringify({ id, agentId, offset: offset + page.items.length })).toString("base64url")
       : null;
-    return { items: page.items, nextCursor, done: !page.hasMore, pageSize };
+    return {
+      items: page.items,
+      nextCursor,
+      done: !page.hasMore,
+      pageSize,
+      ...("contextStatus" in page && { contextStatus: page.contextStatus }),
+    };
   }
 
   async function getAgents(id: string) {

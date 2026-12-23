@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AgentSummary, SessionRecord, SessionDetail } from "@viewer/contracts";
 import { viewerApi } from "@viewer/client-runtime/api";
+import { mergeStatus, type Progress } from "@viewer/client-runtime/loadings";
 
 export function useSession(id: string, inspectAgents: boolean) {
   const [detail, setDetail] = useState<SessionDetail>();
@@ -48,7 +49,7 @@ export function useSession(id: string, inspectAgents: boolean) {
   };
 }
 
-type Page = { items: SessionRecord[]; next: string | null; loaded: boolean };
+type Page = Pick<Progress, "next" | "loaded" | "contextStatus"> & { items: SessionRecord[] };
 const initial: Page = { items: [], next: null, loaded: false };
 
 // 调用组件以会话 ID 和子代理 ID 为键。切换时中止旧请求，不混合两个轨迹的游标。
@@ -63,7 +64,12 @@ export function usePages(id: string, agent: string) {
       .records(id, agent, request.cursor, c.signal)
       .then((data) => {
         if (c.signal.aborted) return;
-        setPage((old) => ({ items: old.items.concat(data.items), next: data.nextCursor, loaded: true }));
+        setPage((old) => ({
+          items: old.items.concat(data.items),
+          next: data.nextCursor,
+          loaded: true,
+          contextStatus: mergeStatus(old.contextStatus, data.contextStatus),
+        }));
       })
       .catch((e) => {
         if (!c.signal.aborted) setError(e.message);

@@ -1,5 +1,5 @@
 import type { SDKSessionInfo } from "@viewer/contracts/protocol";
-import type { AgentSummary, DynamicWork, SdkRecord } from "@viewer/contracts";
+import type { ContextStatus, AgentSummary, DynamicWork, SdkRecord } from "@viewer/contracts";
 
 export interface HistorySummary {
   sessionId: SDKSessionInfo["sessionId"];
@@ -33,7 +33,10 @@ export interface ClaudeHistory {
   detail(sessionId: string): Promise<HistoryDetail | null>;
   agents(sessionId: string): Promise<AgentSummary[]>;
   workflows(sessionId: string, agentId?: string): Promise<DynamicWork[] | null>;
-  page(sessionId: string, options: PageOptions): Promise<{ items: SdkRecord[]; hasMore: boolean } | null>;
+  page(
+    sessionId: string,
+    options: PageOptions,
+  ): Promise<{ items: SdkRecord[]; hasMore: boolean; contextStatus?: ContextStatus } | null>;
 }
 
 export type HistoryRequest = {
