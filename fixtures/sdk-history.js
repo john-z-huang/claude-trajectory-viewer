@@ -116,3 +116,68 @@ export async function writeHistory(homeDir, prompt = "合成主会话", workflow
   await writeFile(path.join(agents, "agent-" + agentId + ".jsonl"), JSON.stringify(child) + "\n");
   return { sessionId, agentId, records, child };
 }
+
+// 将上下文插入两条 SDK 消息之间，故意逆序落盘并保留无关分支。
+export async function writeContextHistory(homeDir) {
+  const history = await writeHistory(homeDir);
+  const { sessionId, records, child, agentId } = history;
+  const project = path.join(homeDir, ".claude", "projects", "-demo");
+  function insert(first, next) {
+    let parentUuid = first.uuid;
+    function entry(data) {
+      const uuid = randomUUID();
+      const row = {
+        sessionId,
+        uuid,
+        parentUuid,
+        timestamp: first.timestamp,
+        isSidechain: first.isSidechain,
+        ...data,
+      };
+      parentUuid = uuid;
+      return row;
+    }
+    const rows = [
+      entry({
+        type: "user",
+        isMeta: true,
+        message: { role: "user", content: [{ type: "text", text: "Desktop Code Mode 指令" }] },
+      }),
+      entry({
+        type: "attachment",
+        attachment: { type: "instructions", files: [{ content: "全局 CLAUDE.md" }] },
+      }),
+      entry({ type: "attachment", attachment: { type: "date" } }),
+      entry({
+        type: "attachment",
+        attachment: { type: "skill_listing", content: "备用文本" },
+        rendered: [{ content: [{ type: "text", text: "Skill 示例" }] }],
+      }),
+      entry({
+        type: "attachment",
+        attachment: { type: "mcp_instructions_delta", addedBlocks: ["MCP 示例"] },
+      }),
+      entry({ type: "attachment", attachment: { type: "prompt_snapshot", systemPrompt: ["系统提示"] } }),
+    ];
+    next.parentUuid = parentUuid;
+    return rows.reverse();
+  }
+  const extra = insert(records[0], records[1]);
+  const branch = { ...extra[0], uuid: randomUUID(), parentUuid: records[0].uuid, rendered: "无关分支" };
+  const lines = (rows) => rows.map((r) => JSON.stringify(r)).join("\n") + "\n{broken\n";
+  await writeFile(
+    path.join(project, sessionId + ".jsonl"),
+    lines([records[0], branch, ...extra, ...records.slice(1)]),
+  );
+  const reply = {
+    ...child,
+    uuid: randomUUID(),
+    type: "assistant",
+    message: { role: "assistant", content: [{ type: "text", text: "子任务完成" }] },
+  };
+  await writeFile(
+    path.join(project, sessionId, "subagents", "agent-" + agentId + ".jsonl"),
+    lines([child, ...insert(child, reply), reply]),
+  );
+  return history;
+}

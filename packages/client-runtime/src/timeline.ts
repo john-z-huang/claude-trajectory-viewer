@@ -21,7 +21,7 @@ export type TimelineRow = Base &
     | { kind: "user"; text: string; task?: boolean }
     | { kind: "assistant"; text: string; structured?: Activity }
     | { kind: "system"; text: string }
-    | { kind: "context"; text: string }
+    | { kind: "context"; text: string; label?: string }
     | { kind: "notification"; text: string; status: string }
   );
 type Usage = { input: number; output: number; created: number; cached: number };
@@ -40,6 +40,7 @@ function tokens(value: unknown) {
 }
 
 export function rowText(row: TimelineRow) {
+  if (row.kind === "context" && row.label) return row.label + "\n" + row.text;
   if (row.kind === "assistant" && row.structured)
     return [row.structured.name, row.text, row.structured.result?.output].join("\n");
   return row.kind === "work"
@@ -120,6 +121,15 @@ export function buildTimeline(
     const time = scalar(envelope.timestamp, payload.timestamp, envelope.created_at, envelope.createdAt);
     const role = scalar(payload.role, envelope.role, envelope.type, envelope.speaker);
     const base = { raw, time, model };
+    if (raw.category === "sdk-message") {
+      raw.context?.forEach((entry, i) => {
+        rows.push({ ...base, id: id + ":context:" + i, kind: "context", ...entry });
+      });
+      if (raw.injected) {
+        rows.push({ ...base, id, kind: "context", ...raw.injected });
+        continue;
+      }
+    }
     if (raw.category === "sdk-message" && raw.workflowPrompt) {
       const { kind, text } = raw.workflowPrompt;
       if (kind === "task") {

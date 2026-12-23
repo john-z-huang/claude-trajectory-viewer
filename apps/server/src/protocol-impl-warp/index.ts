@@ -3,6 +3,8 @@ import type { ClaudeHistory, HistorySummary } from "./types.ts";
 import * as localProtocol from "../protocol-impl/index.ts";
 import { describeAgents, workflowPrompt } from "./agents.ts";
 import { projectFiles } from "./workflow-files.ts";
+import { attachContext } from "./session-context.ts";
+import type { SdkRecord } from "@viewer/contracts";
 import { dynamicWork, indexMessages } from "./workflows.ts";
 
 export const toolCatalog = {
@@ -101,13 +103,15 @@ export function createClaudeHistory(protocol: typeof localProtocol = localProtoc
       } else {
         messages = await protocol.getSessionMessages(sessionId, { ...options, includeSystemMessages: true });
       }
-      return {
-        items: messages.slice(0, limit).map((message) => {
-          const prompt = agentId ? workflowPrompt(message) : undefined;
-          return { category: "sdk-message", message, ...(prompt && { workflowPrompt: prompt }) };
-        }),
-        hasMore: messages.length > limit,
-      };
+      const items: SdkRecord[] = messages.slice(0, limit).map((message) => {
+        const prompt = agentId ? workflowPrompt(message) : undefined;
+        return { category: "sdk-message", message, ...(prompt && { workflowPrompt: prompt }) };
+      });
+      if (protocol === localProtocol) {
+        // 附加日志不可用时保留原始 SDK 页面。
+        await attachContext(items, sessionId, agentId).catch(() => undefined);
+      }
+      return { items, hasMore: messages.length > limit };
     },
   };
 }
