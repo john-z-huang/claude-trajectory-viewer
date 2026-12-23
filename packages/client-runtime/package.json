@@ -2,8 +2,9 @@
   "name": "@viewer/client-runtime",
   "private": true,
   "type": "module",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "exports": {
+    "./loadings": "./src/loadings.ts",
     "./timeline": "./src/timeline.ts",
     "./sessions": "./src/sessions.ts",
     "./api": "./src/api.ts"

@@ -17,6 +17,7 @@ import { buildTimeline, rowText } from "@viewer/client-runtime/timeline";
 import { Inspector } from "./Inspector.tsx";
 import { MessageRow } from "./MessageRow.tsx";
 import { DynamicWorkPanel } from "./DynamicWorkPanel.tsx";
+import { SessionLoadings } from "./SessionLoadings.tsx";
 import { usePages, useSession } from "./useHistory.ts";
 import { IconButton, Notice, useMedia } from "./ui.tsx";
 import { formatCount } from "./format.ts";
@@ -136,6 +137,13 @@ export function Thread(props: Props) {
               <Notice title="正在读取会话…" />
             ) : (
               <Notice title="仅元数据">
+                {detail.source !== "claude-science" && (
+                  <SessionLoadings
+                    detail={detail}
+                    items={[]}
+                    page={{ loaded: true, loading: false, error: "", next: null, contextStatus: "unknown" }}
+                  />
+                )}
                 <p>
                   {detail.associationStatus === "ambiguous"
                     ? "匹配到多个同名会话，未自动关联。"
@@ -170,7 +178,8 @@ type ReaderProps = {
 
 function Reader(props: ReaderProps) {
   const { header, detail, agent, choose, inspect, finding, closeFind, snapshot, agents } = props;
-  const { items, next, loading, error, more, loaded } = usePages(detail.id, agent);
+  const page = usePages(detail.id, agent);
+  const { items, next, loading, error, more, loaded } = page;
   const timeline = useMemo(() => buildTimeline(items, snapshot.tools), [items, snapshot.tools]);
   const tasks = agents?.filter((a) => a.workflow) ?? [];
   const taskNames = new Map(tasks.map((a) => [a.id, a.prompt]));
@@ -227,6 +236,7 @@ function Reader(props: ReaderProps) {
         )}
         <div className="timeline" ref={scroller} onScroll={(e) => setFar(e.currentTarget.scrollTop > 420)}>
           <div className="lane">
+            {detail.sdkInfo && <SessionLoadings detail={detail} items={items} page={page} />}
             {detail.sdkInfo && <DynamicWorkPanel id={detail.id} agent={agent} />}
             {!agent && tasks.length > 0 && (
               <details className="workflow-agents" open>

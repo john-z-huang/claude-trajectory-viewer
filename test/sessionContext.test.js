@@ -17,6 +17,7 @@ test("SDK pages recover only linked context, including subagents, without changi
   for (const agent of [undefined, agentId]) {
     const first = await service.getRecordsPage(id, null, agent);
     assert.equal(first.items.length, 1);
+    assert.equal(first.contextStatus, "complete");
     assert.equal(first.items[0].context, undefined);
     const second = await service.getRecordsPage(id, first.nextCursor, agent);
     const items = [...second.items];

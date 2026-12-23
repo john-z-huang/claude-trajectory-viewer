@@ -47,6 +47,24 @@ Dynamic Work 通过 SDK 历史中的 `Workflow` 调用 ID 关联启动结果。�
 
 内联脚本按运行时原文展示。若会话目录里的文件已修改，可以切换查看当前版本。外部脚本路径仅用于显示，缺少路径或源码时会明确提示。打开子代理后只显示与该代理的调用关联的脚本。
 
+## 会话加载项
+
+展开轨迹顶部的「会话加载项」可逐项查看历史记录。加载更多记录后，清单随轨迹更新。切换子代理时，轨迹内容随之切换，会话信息仍属于主会话。
+
+| SDK 历史查询或补充来源 | 加载内容 | 展示位置 |
+| --- | --- | --- |
+| `listSessions`、`getSessionInfo` | `sessionId`、`summary`、`customTitle`、`firstPrompt` | 会话信息中的会话 ID、摘要、自定义标题、首条提示词 |
+| 同上 | `cwd`、`gitBranch`、`tag`、`archived` | 工作目录、Git 分支、标签、归档状态 |
+| 同上 | `createdAt`、`lastModified`、`fileSize` | 创建时间、更新时间、文件大小 |
+| `listSubagents` | 子代理 ID 列表 | 会话信息、底栏轨迹选择器和详情面板 |
+| `getSessionMessages`、`getSubagentMessages` | `type`、`uuid`、`session_id`、`message`、`parent_agent_id`、`parent_tool_use_id` | 当前轨迹消息与活动，按用户、助手、系统分组。展开可查看各字段，原轨迹保留 SDK 顺序 |
+| 消息正文 | 模型、Token 用量、工具调用、服务端工具调用、工具结果、思考、已隐藏的思考、图片和文档 | 当前轨迹消息与活动。SDK 将正文声明为 `unknown`，其他内容块按实际类型列出，嵌套字段随消息展开 |
+| 本地日志补充 | 注入指令、全局与项目指令、会话注入指令、系统提示词、沙箱指令、加载的指令、Hook 附加上下文 | 当前轨迹上下文及对应消息前的折叠项 |
+| 本地日志补充 | Skills 清单、已调用的 Skills、MCP Server 指令、可用工具变更、可用代理变更、运行环境、模型信息、命令权限 | 当前轨迹上下文及对应消息前的折叠项 |
+| 工作流调用和已保存脚本 | 运行信息、脚本路径和源码 | 轨迹顶部的 Dynamic Work 区域 |
+
+「当前会话没有」表示在已读完的对应历史记录中未发现该项。分页尚未读完、读取失败或信息不足时会分别提示。SDK 没有固定的附件类型清单，查看器按[支持的上下文类别](packages/contracts/src/context.ts)检查，不使用当前机器的配置补写历史。
+
 ## 工作区与本地 API
 
 根目录的 npm workspaces 负责安装依赖和调度构建。服务位于 `apps/server`，各来源适配器在 `src/sources` 中独立查询并交给索引合并。`packages/contracts` 只导出类型，供各端共享。

@@ -2,7 +2,7 @@
   "name": "@viewer/server",
   "private": true,
   "type": "module",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "scripts": {
     "dev": "node --experimental-strip-types src/index.ts --dev",
     "start": "node --experimental-strip-types src/index.ts",
